@@ -21,6 +21,7 @@ window.TIENDA = {
   pedidoMinimo: 0,      // monto mínimo para pedir (0 = sin mínimo)
   minimoHuevos: 30,     // huevos mínimos por pedido (30 = 1 cubeta o 2 medias · 0 = sin mínimo)
   zona: "Delivery gratis en el barrio desde 1 cubeta",
+  ciudad: "Bogotá, Colombia", // se usa para abrir las direcciones en el mapa (panel admin)
 
   horarios: ["Lo antes posible", "Mañana (8:00–12:00)", "Tarde (12:00–18:00)", "Noche (18:00–21:00)"],
   pagos: ["Efectivo", "Transferencia", "Pago con app (QR)"],
