@@ -40,8 +40,8 @@ window.TIENDA = {
   // etiqueta: texto opcional que aparece como sticker (ej. "El favorito")
   productos: [
     { id: "extra", nombre: "Huevo Extra", detalle: "Grandes y rendidores",     precio: 17500, precioMedia: 9000, huevo: "rojo", etiqueta: "El favorito", disponible: true },
-    { id: "aa",    nombre: "Huevo AA",    detalle: "El tamaño de siempre",     precio: 17000, precioMedia: 8800, huevo: "rojo", etiqueta: "Clásico",     disponible: true },
-    { id: "jumbo", nombre: "Huevo Jumbo", detalle: "El más grande de todos",   precio: 19000, precioMedia: 9800, huevo: "rojo", etiqueta: "Gigante",     disponible: true },
+    { id: "aa",    nombre: "Huevo AA",    detalle: "El tamaño de siempre",     precio: 16800, precioMedia: 8800, huevo: "rojo", etiqueta: "Clásico",     disponible: true },
+    { id: "jumbo", nombre: "Huevo Jumbo", detalle: "El más grande de todos",   precio: 18500, precioMedia: 9800, huevo: "rojo", etiqueta: "Gigante",     disponible: true },
     { id: "a",     nombre: "Huevo A",     detalle: "Buen precio, mismo sabor", precio: 16000, precioMedia: 8300, huevo: "rojo", etiqueta: "Económico",   disponible: true }
   ]
 };
