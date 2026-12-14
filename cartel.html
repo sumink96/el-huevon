@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartel con QR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  :root{--naranja:#f47b20;--celeste:#1ea7dd;--morado:#a53fc0;--menta:#7fdc8f;--amarillo:#f9b51b;--tinta:#2a1d1a;--crema:#fff8ef;
+    --f:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--f);background:#eee6dc;color:var(--tinta)}
+
+  /* Panel para pegar el link (no se imprime) */
+  .panel{max-width:640px;margin:20px auto;padding:20px;background:#fff;border-radius:24px;box-shadow:0 10px 24px rgba(42,29,26,.12)}
+  .panel label{font-weight:800;font-size:17px}
+  .panel input{width:100%;font:inherit;font-weight:600;font-size:16px;padding:13px 16px;margin:8px 0 12px;border:2.5px solid var(--tinta);border-radius:18px;background:var(--crema)}
+  .panel input:focus{outline:none;box-shadow:0 0 0 5px var(--amarillo)}
+  .panel button{font:inherit;font-weight:800;font-size:17px;padding:13px 22px;border:0;border-radius:999px;background:var(--tinta);color:#fff;cursor:pointer}
+  .panel p{font-size:13px;font-weight:500;opacity:.7;margin:10px 0 0}
+
+  /* ---------- CARTEL A4 ---------- */
+  .cartel{position:relative;width:190mm;max-width:100%;margin:0 auto 30px;background:var(--naranja);border-radius:10mm;overflow:hidden;text-align:center}
+  .huevo{position:absolute;width:var(--w,16mm);aspect-ratio:.8;border-radius:50% 50% 50% 50%/58% 58% 42% 42%;
+    background:radial-gradient(ellipse at 34% 28%,#fff 0 18%,#f7f3ee 46%,#e2dbd1 82%,#d3cabd 100%);
+    box-shadow:3.5mm 4.5mm 5mm rgba(60,25,0,.22);transform:rotate(var(--r,0deg))}
+  .arriba{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10mm 10mm 0}
+  .arriba img{width:15mm;height:15mm;border-radius:4mm;border:.7mm solid var(--tinta);display:block}
+  .pildora{display:inline-block;background:var(--tinta);color:#fff;border-radius:999px;padding:1.6mm 4.5mm 2mm;font-weight:700;font-size:4.6mm;line-height:1;white-space:nowrap}
+  .pildora.clara{background:#fff;color:var(--tinta)}
+  .marca{position:relative;z-index:2;margin:4mm 0 0;font-weight:800;font-size:40mm;line-height:.82;letter-spacing:-.055em;text-transform:lowercase}
+  .marca span{display:block}
+  .marca span:first-child{font-size:.62em;letter-spacing:-.04em}
+  .eslogan{position:relative;z-index:2;margin:6mm 0 0;font-weight:600;font-size:6.6mm}
+
+  .zonaqr{position:relative;z-index:2;display:inline-block;margin:8mm 0 0}
+  .qr{background:#fff;border-radius:8mm;padding:6mm;box-shadow:3mm 4mm 0 rgba(42,29,26,.18)}
+  .qr img{display:block;width:84mm;height:84mm;image-rendering:pixelated}
+  .qr .pie{font-weight:800;font-size:5mm;margin-top:3mm;letter-spacing:-.02em}
+  .mascota{position:absolute;width:40mm;right:-36mm;bottom:-4mm;filter:drop-shadow(3mm 4mm 3mm rgba(60,25,0,.25))}
+  .cubeta{position:absolute;width:44mm;left:-45mm;bottom:-3mm;transform:rotate(-9deg);filter:drop-shadow(3mm 4mm 3mm rgba(60,25,0,.3))}
+  .globo{position:absolute;right:-38mm;top:8mm;background:#fff;border-radius:5mm 5mm 5mm 1.2mm;padding:2.5mm 4mm 3mm;font-weight:800;font-size:6mm;letter-spacing:-.02em;box-shadow:1.5mm 2mm 0 rgba(42,29,26,.15);transform:rotate(6deg)}
+
+  .pasos{position:relative;z-index:2;display:flex;justify-content:center;gap:3mm;margin:9mm 6mm 0;flex-wrap:wrap}
+  .pasos .pildora{font-size:5.2mm;padding:2.4mm 5mm 2.8mm}
+  .pasos .pildora b{display:inline-grid;place-items:center;width:6mm;height:6mm;border-radius:50%;background:var(--amarillo);color:var(--tinta);font-size:3.8mm;margin-right:1.5mm;vertical-align:.3mm}
+
+  .mantel{position:relative;margin-top:7mm;background-color:var(--celeste);background-size:42mm 42mm;padding:8mm 8mm 9mm}
+  .mantel .pildora{font-size:5mm;padding:2.4mm 5mm 2.8mm}
+  .url{display:inline-block;margin-top:3mm;background:var(--crema);border-radius:3mm;padding:1.2mm 3mm;font-weight:600;font-size:3.6mm;word-break:break-all}
+  .url:empty{display:none}
+
+  @media screen and (max-width:720px){
+    .marca{font-size:min(25vw,40mm)}
+    .qr img{width:min(56vw,84mm);height:min(56vw,84mm)}
+    .mascota{width:24mm;right:-14mm;bottom:-8mm}
+    .globo{left:auto;right:-6mm;top:-9mm;font-size:4.6mm}
+    .cubeta{width:19mm;left:-15mm;bottom:-7mm}
+    .arriba{padding:7mm 7mm 0}
+    .eslogan{font-size:4.6mm;padding:0 6mm}
+  }
+  @media print{
+    body{background:#fff}
+    .panel{display:none}
+    .cartel{margin:0 auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:A4;margin:10mm}
+  }
+</style>
+</head>
+<body>
+<div class="panel">
+  <label for="url">Link de tu tienda publicada</label>
+  <input id="url" type="url">
+  <button onclick="window.print()">Imprimir cartel</button>
+  <p>Pega aquí el link donde publicaste la tienda. Escanea el QR con tu celular para probarlo antes de imprimir. Al imprimir, activa «Gráficos de fondo» para que salgan los colores.</p>
+</div>
+
+<div class="cartel">
+  <i class="huevo" style="--w:19mm;--r:-18deg;left:7mm;top:44mm"></i>
+  <i class="huevo" style="--w:15mm;--r:24deg;right:12mm;top:36mm"></i>
+  <i class="huevo" style="--w:12mm;--r:40deg;left:112mm;top:30mm;z-index:3"></i>
+  <i class="huevo" style="--w:17mm;--r:14deg;right:-4mm;top:140mm"></i>
+  <i class="huevo" style="--w:14mm;--r:-30deg;left:-3mm;top:170mm"></i>
+
+  <div class="arriba">
+    <img src="img/logo-512.jpg" alt="">
+    <span class="pildora">recién puestos</span>
+  </div>
+  <h1 class="marca" id="marca"></h1>
+  <p class="eslogan" id="eslogan"></p>
+
+  <div class="zonaqr">
+    <div class="globo">¡escanéame!</div>
+    <div class="qr"><img id="qr" alt="Código QR de la tienda"><div class="pie">pide desde tu celular</div></div>
+    <img class="mascota" src="img/mascota.png" alt="">
+    <img class="cubeta" src="img/cubeta.webp" alt="Cubeta de 30 huevos El Huevón">
+  </div>
+
+  <div class="pasos">
+    <span class="pildora"><b>1</b>escanea</span>
+    <span class="pildora"><b>2</b>elige tu caja</span>
+    <span class="pildora"><b>3</b>te lo llevamos</span>
+  </div>
+
+  <div class="mantel" id="mantel">
+    <span class="pildora clara" id="zona"></span><br>
+    <span class="url" id="url-txt"></span>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+  const T = window.TIENDA;
+  const $ = id => document.getElementById(id);
+  const partes = T.nombre.toLowerCase().trim().split(" ");
+  const ult = partes.length > 1 ? partes.pop() : "";
+  $("marca").innerHTML = "<span></span><span></span>";
+  $("marca").children[0].textContent = partes.join(" ");
+  $("marca").children[1].textContent = ult;
+  if (!ult) $("marca").children[1].remove();
+  $("eslogan").textContent = T.eslogan;
+  $("zona").textContent = T.zona;
+
+  // Mismo patrón de huevitos dibujados que la tienda
+  const doodle =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="170" height="170" viewBox="0 0 170 170" fill="none" stroke="#1b1b1b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M18 52c-8-18 10-34 28-26 14-14 40-6 38 14 16 8 10 32-8 32-6 16-32 18-40 4-16 2-26-12-18-24z"/><circle cx="50" cy="48" r="9"/>' +
+    '<ellipse cx="128" cy="40" rx="17" ry="22" transform="rotate(20 128 40)"/><path d="M150 18c6 4 9 10 10 16M154 10c3 2 5 4 6 7"/>' +
+    '<path d="M98 120c0-18 9-32 20-32s20 14 20 32"/><path d="M96 124l8-8 7 8 7-8 7 8 7-8 7 8"/><path d="M96 132c2 14 10 22 22 22s20-8 22-22"/>' +
+    '<ellipse cx="34" cy="132" rx="16" ry="21" transform="rotate(-25 34 132)"/>' +
+    '</svg>';
+  $("mantel").style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(doodle) + '")';
+
+  const input = $("url");
+  input.value = localStorage.getItem("url-tienda") || location.href.replace(/cartel\.html.*$/, "");
+  function dibujar(){
+    const u = input.value.trim();
+    localStorage.setItem("url-tienda", u);
+    $("url-txt").textContent = u;
+    if (typeof qrcode === "undefined") { $("url-txt").textContent = "No se pudo cargar el generador de QR (revisa tu conexión)."; return; }
+    const qr = qrcode(0, "M");
+    qr.addData(u); qr.make();
+    $("qr").src = qr.createDataURL(10, 0);
+  }
+  input.addEventListener("input", dibujar);
+  dibujar();
+</script>
+</body>
+</html>

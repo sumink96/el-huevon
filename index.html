@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f47b20">
+<title>El Huevón</title>
+<meta name="claude:search" content="Tienda de huevos del barrio para pedir por WhatsApp. Eliges cubetas o medias cubetas de huevo Extra, AA, Jumbo o A, llenas tu dirección y envías el pedido. Diseño naranja con huevos flotando, cajas de colores y una mascota de huevo disfrazado de gallina.">
+<link rel="icon" href="img/logo-512.jpg">
+<link rel="apple-touch-icon" href="img/logo-512.jpg">
+<meta property="og:image" content="img/logo-512.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* =========================================================
+     DISEÑO C: "Empaque"
+     Colores planos y saturados, minúsculas geométricas,
+     cada huevo con su propio color de caja, patrón de doodles.
+     ========================================================= */
+  :root{
+    --naranja:#f47b20; --celeste:#1ea7dd; --morado:#a53fc0; --menta:#7fdc8f; --amarillo:#f9b51b;
+    --tinta:#2a1d1a; --crema:#fff8ef; --carton:#d9d4cd; --carton-2:#c4beb5;
+    --f:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth;overflow-x:hidden}
+  body{margin:0;font-family:var(--f);color:var(--tinta);background:var(--crema);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+  .pildora{display:inline-flex;align-items:center;gap:6px;background:var(--tinta);color:#fff;border-radius:999px;padding:5px 13px 6px;font-weight:700;font-size:14px;line-height:1;white-space:nowrap}
+
+  /* Huevos "reales" con sombra suave */
+  .huevo{position:absolute;width:var(--w,54px);aspect-ratio:.8;border-radius:50% 50% 50% 50%/58% 58% 42% 42%;
+    background:radial-gradient(ellipse at 34% 28%,#fff 0 18%,#f7f3ee 46%,#e2dbd1 82%,#d3cabd 100%);
+    box-shadow:14px 18px 22px rgba(60,25,0,.22);transform:rotate(var(--r,0deg));animation:flota 5s ease-in-out infinite;animation-delay:var(--d,0s)}
+
+  /* ---------- PORTADA ---------- */
+  .portada{position:relative;background:var(--naranja);overflow:hidden;padding:26px 16px 30px;text-align:center}
+  .portada .top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:3;max-width:560px;margin:0 auto}
+  .portada .top img{width:46px;height:46px;border-radius:14px;display:block;border:2.5px solid var(--tinta)}
+  .marca{position:relative;z-index:2;font-weight:800;font-size:min(25vw,150px);line-height:.82;letter-spacing:-.055em;margin:46px 0 0;text-transform:lowercase}
+  .marca span{display:block}
+  .marca span:first-child{font-size:.62em;letter-spacing:-.04em;margin-bottom:.02em}
+  .portada .eslogan{position:relative;z-index:2;margin:22px auto 0;max-width:300px;font-size:19px;font-weight:600;line-height:1.25}
+  .portada .chips{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+  .portada .chips .claro{background:#fff;color:var(--tinta)}
+  .mascota{position:relative;z-index:2;width:132px;margin:20px auto -12px;cursor:pointer;transform-origin:50% 100%}
+  .mascota img{display:block;width:100%;height:auto;filter:drop-shadow(14px 16px 14px rgba(60,25,0,.25))}
+  .mascota.salto{animation:salto .5s cubic-bezier(.3,1.6,.5,1)}
+  .mascota.feliz{animation:baile 1s ease-in-out infinite}
+  .burbuja{position:absolute;z-index:4;left:calc(50% + 50px);top:-6px;background:#fff;border-radius:18px 18px 18px 4px;padding:8px 12px;font-weight:700;font-size:14px;line-height:1.15;max-width:150px;text-align:left;box-shadow:6px 8px 0 rgba(42,29,26,.15);transition:transform .2s,opacity .2s}
+  .burbuja.cambio{transform:scale(.8);opacity:0}
+
+  /* ---------- SECCIONES ---------- */
+  main{max-width:560px;margin:0 auto;padding:0 16px 150px}
+  .titulo{display:flex;align-items:center;gap:10px;margin:56px 0 18px}
+  .titulo h2{margin:0;font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1;text-transform:lowercase}
+  .titulo .pildora{margin-left:auto;font-size:13px}
+
+  /* ---------- CAJAS (productos) ---------- */
+  .caja{background:var(--c);border-radius:30px;padding:16px;margin-bottom:22px;color:var(--t,var(--tinta));transition:transform .2s}
+  .caja.activa{transform:rotate(-1deg)}
+  .cab .mini{font-size:11px;font-weight:600;letter-spacing:.3px;opacity:.8}
+  .cab{padding:4px 6px 0}
+  .cab .fila{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .cab .nom{font-size:34px;font-weight:800;letter-spacing:-.045em;line-height:.95;margin:2px 0 0;text-transform:lowercase}
+  .cab .pildora{font-size:12px;padding:4px 10px 5px}
+  .cab .cont{font-size:12px;font-weight:600;margin-top:6px;line-height:1.3;opacity:.9}
+  .cab .cont b{font-weight:800}
+  .foto{position:relative;width:min(74%,260px);margin:14px auto 4px;transform:rotate(-2.5deg)}
+  .caja:nth-child(even) .foto{transform:rotate(2.5deg)}
+  .foto img{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 16px rgba(0,0,0,.28));transform-origin:50% 95%}
+  .foto.salta img{animation:brinco .5s cubic-bezier(.3,1.5,.5,1)}
+  .caja .cuenta{position:absolute;right:-14px;top:-6px;z-index:2;background:var(--tinta);color:#fff;border-radius:999px;min-width:40px;height:40px;padding:0 10px;display:grid;place-items:center;font-weight:800;font-size:16px;transform:scale(0) rotate(-20deg);transition:transform .35s cubic-bezier(.3,1.7,.5,1)}
+  .caja.activa .cuenta{transform:scale(1) rotate(6deg)}
+  .ops{margin-top:14px;background:var(--crema);border-radius:22px;padding:4px 14px;color:var(--tinta)}
+  .op{display:flex;align-items:center;gap:10px;padding:12px 0}
+  .op .info{flex:1;min-width:0}
+  .op .mini-cub{height:52px;width:auto;flex:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.2))}
+  .op + .op{border-top:2px solid rgba(42,29,26,.1)}
+  .op .tam{font-weight:600;font-size:13px;opacity:.7;line-height:1.15;margin-bottom:2px}
+  .op.activa .tam{opacity:1}
+  .op .precio{font-weight:800;font-size:28px;letter-spacing:-.04em;line-height:1.05}
+  .op .precio small{font-size:16px;font-weight:700;margin-right:2px}
+  .step{display:flex;align-items:center;gap:4px;background:#fff;border:2.5px solid var(--tinta);border-radius:999px;padding:3px}
+  .step button{width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:var(--tinta);font-family:var(--f);font-size:26px;font-weight:600;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
+  .step button.mas{background:var(--tinta);color:#fff}
+  .step button:active:not(:disabled){transform:scale(.88)}
+  .step button:disabled{opacity:.25;cursor:default}
+  .step .q{min-width:26px;text-align:center;font-weight:800;font-size:20px}
+  .step .q.pop{animation:pop .3s}
+  .caja.agotada{filter:grayscale(1);opacity:.6}
+  .caja .agot{display:block;text-align:center;font-weight:800;font-size:20px;padding:14px 0}
+
+  /* ---------- PLATO (medidor) ---------- */
+  .mantel{position:relative;margin:34px -16px 0;padding:34px 16px;background-color:var(--celeste);background-size:170px 170px;overflow:hidden}
+  .plato{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:0 auto;border-radius:50%;background:#17a0d4;box-shadow:0 18px 30px rgba(0,40,60,.35),inset 0 0 0 14px #1593c4,inset 0 0 0 16px rgba(255,255,255,.25)}
+  .plato svg.aro{position:absolute;inset:0;width:100%;height:100%;animation:girar 26s linear infinite}
+  .plato .centro{position:absolute;inset:22%;border-radius:50%;display:grid;place-items:center;text-align:center;background:var(--yema,#17a0d4);transition:background .4s}
+  .plato .num{font-size:58px;font-weight:900;letter-spacing:-.05em;line-height:.85}
+  .plato .lbl{font-size:13px;font-weight:700;margin-top:4px}
+  .plato .revuelto{position:absolute;inset:24%;border-radius:47% 53% 44% 56%/55% 45% 55% 45%;background:radial-gradient(circle at 30% 30%,#ffe27a,#ffc21a 55%,#f5a800);transform:scale(0);transition:transform .5s cubic-bezier(.3,1.5,.5,1);box-shadow:inset -6px -8px 0 rgba(200,110,0,.25)}
+  .nivel{text-align:center;margin-top:22px;color:var(--tinta)}
+  .nivel b{display:inline-block;background:#fff;border-radius:999px;padding:8px 16px 9px;font-size:19px;font-weight:800;letter-spacing:-.02em}
+  .nivel div{display:inline-block;max-width:320px;background:var(--crema);border-radius:18px;padding:8px 14px;font-weight:600;font-size:14px;margin-top:10px}
+
+  /* ---------- FORMULARIO ---------- */
+  label{display:block;font-weight:700;font-size:15px;margin:18px 0 7px 6px}
+  label:first-child{margin-top:0}
+  label small{font-weight:500;opacity:.6}
+  input,select,textarea{width:100%;font:inherit;font-weight:600;font-size:17px;padding:14px 18px;border:2.5px solid var(--tinta);border-radius:20px;background:#fff;color:var(--tinta);appearance:none;-webkit-appearance:none;transition:box-shadow .15s}
+  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%232a1d1a' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:40px}
+  input::placeholder,textarea::placeholder{color:#b3a79c;font-weight:500}
+  input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 5px var(--amarillo)}
+  textarea{min-height:84px;resize:vertical}
+  .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  .resumen{margin-top:26px;background:var(--morado);color:#fff;border-radius:30px;padding:20px}
+  .resumen h4{margin:0 0 12px;font-size:24px;font-weight:800;letter-spacing:-.04em;display:flex;align-items:center;gap:8px;text-transform:lowercase}
+  .resumen h4 .pildora{margin-left:auto;background:#fff;color:var(--tinta);font-size:11px;letter-spacing:.3px;text-transform:none}
+  .resumen .fila{display:flex;justify-content:space-between;gap:12px;margin:7px 0;font-weight:600}
+  .resumen .fila span:last-child{white-space:nowrap}
+  .resumen .total{font-size:28px;font-weight:800;letter-spacing:-.04em;border-top:2px solid rgba(255,255,255,.35);margin-top:12px;padding-top:12px}
+  .resumen .vacio{opacity:.85;font-weight:600}
+  .error{color:#d6330f;font-weight:700;margin:14px 6px 0;min-height:1em}
+  .error.sacudir{animation:sacudir .4s}
+
+  [hidden]{display:none!important}
+  .invito{display:flex;align-items:center;gap:12px;margin:-4px 0 20px;background:var(--menta);border-radius:22px;padding:12px 16px;font-weight:600;font-size:14px;line-height:1.3}
+  .invito b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em}
+  .invito .regalo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--tinta);color:#fff;font-weight:800;font-size:13px;letter-spacing:-.02em}
+  .resumen .desc span:last-child{color:var(--menta)}
+  .invita{position:relative;margin-top:44px;background:var(--amarillo);border-radius:30px;padding:22px 20px 20px;overflow:hidden}
+  .invita h3{margin:0;font-size:32px;font-weight:800;letter-spacing:-.045em;line-height:.95;text-transform:lowercase;max-width:220px}
+  .invita img.m{position:absolute;right:-10px;top:-8px;width:78px;transform:rotate(10deg)}
+  .invita .reglas li:first-child{padding-right:66px}
+  .invita .reglas{margin:14px 0 0;padding:0;list-style:none;font-weight:600;font-size:14px;line-height:1.35}
+  .invita .reglas li{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+  .invita .reglas b{flex:none;display:grid;place-items:center;min-width:64px;height:28px;padding:0 8px;border-radius:999px;background:var(--tinta);color:#fff;font-size:13px}
+  .invita .tarjeta{margin-top:16px;background:var(--crema);border-radius:22px;padding:14px 16px;font-weight:600;font-size:14px}
+  .invita .codigo{font-size:26px;font-weight:800;letter-spacing:.02em;margin:2px 0 4px}
+  .invita .creditos{display:inline-block;margin-top:2px;background:var(--menta);border-radius:999px;padding:3px 10px 4px;font-size:13px;font-weight:800}
+  .invita button{display:block;width:100%;margin-top:12px;border:0;border-radius:999px;padding:14px;background:var(--tinta);color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+  .invita button:active{transform:scale(.98)}
+  .invita small{display:block;margin-top:10px;font-size:12px;font-weight:500;opacity:.75}
+  footer{margin-top:54px;text-align:center;font-weight:500;font-size:14px;line-height:1.5}
+  footer .pines{position:relative;height:110px;margin-bottom:6px}
+  .pin{position:absolute;border:3px solid var(--tinta);box-shadow:inset -4px -5px 0 rgba(0,0,0,.15),inset 3px 3px 0 rgba(255,255,255,.45),5px 7px 0 rgba(42,29,26,.18)}
+  .pin.p1{left:calc(50% - 128px);top:34px;background:var(--amarillo);border-radius:999px;padding:8px 16px;font-weight:800;font-size:19px;letter-spacing:-.04em;transform:rotate(-8deg)}
+  .pin.p2{left:calc(50% + 20px);top:6px;width:72px;height:72px;border-radius:50%;overflow:hidden;background:#fff;transform:rotate(8deg)}
+  .pin.p2 img{width:100%;height:100%;object-fit:cover;display:block}
+  .pin.p3{left:calc(50% + 96px);top:56px;width:40px;height:50px;border-radius:50% 50% 50% 50%/58% 58% 42% 42%;background:var(--menta);transform:rotate(18deg)}
+  footer b{font-weight:800}
+
+  /* ---------- BARRA ---------- */
+  .barra{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,248,239,0),var(--crema) 40%)}
+  .barra button{display:flex;align-items:center;gap:12px;width:100%;max-width:528px;margin:0 auto;border:0;border-radius:999px;padding:7px 8px 7px 7px;background:var(--tinta);color:#fff;font-family:var(--f);cursor:pointer;text-align:left;box-shadow:0 12px 24px rgba(42,29,26,.3);transition:transform .1s,background .2s}
+  .barra button:active:not(:disabled){transform:scale(.97)}
+  .barra button:disabled{background:#cfc6bc;color:#fff;box-shadow:none;cursor:default}
+  .contador{width:50px;height:50px;border-radius:50%;background:var(--amarillo);color:var(--tinta);display:grid;place-items:center;font-weight:900;font-size:20px;flex:none}
+  .barra button:disabled .contador{background:rgba(255,255,255,.4);color:#fff}
+  .contador.bote{animation:bote .45s cubic-bezier(.3,1.8,.5,1)}
+  .barra .txt{flex:1;min-width:0;font-weight:800;font-size:18px;letter-spacing:-.02em;line-height:1.1}
+  .barra .txt small{display:block;font-weight:500;font-size:12.5px;letter-spacing:0;opacity:.75;margin-top:2px}
+  .barra .tot{background:var(--naranja);color:var(--tinta);border-radius:999px;padding:13px 16px;font-weight:900;font-size:19px;letter-spacing:-.03em;white-space:nowrap}
+  .barra button:disabled .tot{display:none}
+
+  .vuela{position:fixed;z-index:20;width:24px;height:30px;pointer-events:none;border-radius:50% 50% 50% 50%/58% 58% 42% 42%;background:radial-gradient(ellipse at 34% 28%,#fff 0 18%,#f2ede6 50%,#d6cdc0);box-shadow:3px 4px 6px rgba(0,0,0,.25)}
+
+  /* ---------- LISTO ---------- */
+  .listo{position:fixed;inset:0;z-index:30;background:var(--naranja);display:grid;place-items:center;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;overflow:hidden}
+  .listo.on{opacity:1;pointer-events:auto}
+  .listo .huevo{animation:caer 1.3s ease-in infinite;top:-90px}
+  .listo .m{position:relative;z-index:2;width:140px;margin:0 auto;animation:baile .6s ease-in-out infinite}
+  .listo .m img{width:100%;display:block;filter:drop-shadow(14px 16px 14px rgba(60,25,0,.25))}
+  .listo h2{position:relative;z-index:2;margin:18px 20px 6px;font-size:54px;font-weight:800;letter-spacing:-.05em;line-height:.9;text-transform:lowercase}
+  .listo p{position:relative;z-index:2;margin:0;font-weight:600;font-size:16px}
+
+  @keyframes flota{0%,100%{transform:rotate(var(--r,0deg)) translateY(0)}50%{transform:rotate(calc(var(--r,0deg) + 6deg)) translateY(-10px)}}
+  @keyframes caer{to{transform:translateY(120vh) rotate(260deg)}}
+  @keyframes girar{to{transform:rotate(360deg)}}
+  @keyframes baile{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg) translateY(-4px)}}
+  @keyframes salto{0%{transform:translateY(0) scale(1)}30%{transform:scale(1.12,.86)}60%{transform:translateY(-28px) scale(.92,1.1)}100%{transform:translateY(0) scale(1)}}
+  @keyframes brinco{0%{transform:none}35%{transform:translateY(-16px) rotate(-2deg) scale(1.03)}100%{transform:none}}
+  @keyframes pop{50%{transform:scale(1.5)}}
+  @keyframes bote{40%{transform:scale(1.25) rotate(-10deg)}}
+  @keyframes sacudir{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  @media (max-width:380px){.cab .nom{font-size:30px}.op .mini-cub{height:44px}.op .precio{font-size:24px}.step button{width:38px;height:38px}.barra .txt{font-size:16px}.barra .tot{font-size:17px;padding:12px 12px}}
+</style>
+</head>
+<body>
+
+<header class="portada">
+  <div class="top">
+    <img src="img/logo-512.jpg" alt="Logo de El Huevón">
+    <span class="pildora">recién puestos</span>
+  </div>
+  <i class="huevo" style="--w:64px;--r:-18deg;left:4%;top:120px;--d:-1s"></i>
+  <i class="huevo" style="--w:52px;--r:24deg;right:6%;top:84px;--d:-2.5s"></i>
+  <i class="huevo" style="--w:58px;--r:12deg;right:-12px;top:300px;--d:-.5s"></i>
+  <i class="huevo" style="--w:46px;--r:-30deg;left:-8px;top:360px;--d:-3.4s"></i>
+  <i class="huevo" style="--w:40px;--r:40deg;left:64%;top:128px;--d:-1.8s;z-index:3"></i>
+  <h1 class="marca" id="marca"></h1>
+  <p class="eslogan" id="eslogan"></p>
+  <div class="chips"><span class="pildora" id="zona"></span><span class="pildora claro" id="desde"></span></div>
+  <div style="position:relative">
+    <div class="burbuja" id="burbuja" aria-live="polite">¡hola, vecino!</div>
+    <div class="mascota" id="mascota"><img src="img/mascota-480.png" alt="El Huevón, un huevo disfrazado de gallina" width="292" height="480"></div>
+  </div>
+</header>
+
+<main>
+  <div class="titulo"><h2>elige tu caja</h2><span class="pildora">cubeta 30 · media 15</span></div>
+  <div class="invito" id="invito" hidden></div>
+  <div id="lista"></div>
+
+  <section class="mantel" id="mantel" aria-live="polite">
+    <div class="plato">
+      <div class="revuelto" id="revuelto"></div>
+      <svg class="aro" viewBox="0 0 300 300" aria-hidden="true">
+        <defs><path id="circ" d="M150,150 m-121,0 a121,121 0 1,1 242,0 a121,121 0 1,1 -242,0"/></defs>
+        <text font-family="Outfit,sans-serif" font-weight="900" font-size="25" fill="#2a1d1a" letter-spacing="-.5"><textPath href="#circ" textLength="752">esto es maravihuevoso · recién puestos · esto es maravihuevoso · recién puestos ·</textPath></text>
+      </svg>
+      <div class="centro" id="centro"><div><div class="num" id="p-num">0</div><div class="lbl">huevos en tu pedido</div></div></div>
+    </div>
+    <div class="nivel"><b id="p-nivel"></b><div id="p-dato"></div></div>
+  </section>
+
+  <div class="titulo"><h2>¿a dónde lo llevamos?</h2></div>
+  <form id="form" novalidate>
+    <label for="f-nombre">Tu nombre</label>
+    <input id="f-nombre" autocomplete="name" placeholder="¿Cómo te llamamos?" required>
+
+    <label for="f-dir">Dirección</label>
+    <input id="f-dir" autocomplete="street-address" placeholder="Calle, número, depto." required>
+
+    <label for="f-ref">Referencia <small>(opcional)</small></label>
+    <input id="f-ref" placeholder="Ej. portón verde, al lado de la bodega">
+
+    <label for="f-tel">Teléfono <small>(opcional)</small></label>
+    <input id="f-tel" type="tel" autocomplete="tel" placeholder="Por si nos perdemos">
+
+    <div class="dos">
+      <div><label for="f-hora">¿Cuándo?</label><select id="f-hora"></select></div>
+      <div><label for="f-pago">¿Cómo pagas?</label><select id="f-pago"></select></div>
+    </div>
+
+    <label for="f-notas">Notas <small>(opcional)</small></label>
+    <textarea id="f-notas" placeholder="Ej. traer cambio, tocar fuerte el timbre…"></textarea>
+
+    <div class="resumen" id="resumen"></div>
+    <div class="error" id="error" role="alert"></div>
+  </form>
+
+  <section class="invita" id="invita" hidden>
+    <img class="m" src="img/mascota-480.png" alt="">
+    <h3>invita a un vecino</h3>
+    <ul class="reglas">
+      <li><b id="r-inv"></b><span>de descuento para tu vecino en su primer pedido.</span></li>
+      <li><b id="r-ref"></b><span>para ti en tu próximo pedido, cuando le entreguemos el suyo.</span></li>
+    </ul>
+    <div class="tarjeta" id="inv-tarjeta"></div>
+    <small>Sin límite de invitados. Usas hasta 1 crédito por cada cubeta de tu pedido.</small>
+  </section>
+
+  <footer>
+    <div class="pines" aria-hidden="true">
+      <span class="pin p1" id="pin-nombre"></span>
+      <span class="pin p2"><img src="img/logo-512.jpg" alt=""></span>
+      <span class="pin p3"></span>
+    </div>
+    <b>¿Qué fue primero, el huevo o la gallina?</b><br>
+    El Huevón es las dos cosas. Problema resuelto.<br>
+    Tu pedido llega por WhatsApp y te confirmamos al toque.
+  </footer>
+</main>
+
+<div class="barra">
+  <button id="pedir" type="button" disabled>
+    <span class="contador" id="contador">0</span>
+    <span class="txt" id="barra-txt">Pedir por WhatsApp<small>Elige una caja para empezar</small></span>
+    <span class="tot" id="barra-total"></span>
+  </button>
+</div>
+
+<div class="listo" id="listo" aria-hidden="true">
+  <i class="huevo" style="left:10%;--d:0s"></i>
+  <i class="huevo" style="left:42%;--w:44px;animation-delay:.35s"></i>
+  <i class="huevo" style="left:76%;--w:60px;animation-delay:.15s"></i>
+  <i class="huevo" style="left:26%;--w:38px;animation-delay:.7s"></i>
+  <i class="huevo" style="left:62%;--w:50px;animation-delay:.9s"></i>
+  <div>
+    <div class="m"><img src="img/mascota-480.png" alt=""></div>
+    <h2>¡va en camino!</h2>
+    <p id="listo-txt">Te llevamos a WhatsApp para confirmar…</p>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  const T = window.TIENDA;
+  const carrito = {};
+  const $ = id => document.getElementById(id);
+  const num = n => {
+    const m = T.separadorMiles || "", [e, d] = n.toFixed(T.decimales).split(".");
+    return e.replace(/\B(?=(\d{3})+(?!\d))/g, m) + (d ? (m === "." ? "," : ".") + d : "");
+  };
+  const dinero = n => T.moneda + num(n);
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const CUBETA = T.huevosCubeta || 30;
+
+  // ---------- Portada ----------
+  document.title = T.nombre;
+  const nombreMin = T.nombre.toLowerCase();
+  const partes = nombreMin.trim().split(" ");
+  const ult = partes.length > 1 ? partes.pop() : "";
+  $("marca").innerHTML = "<span></span><span></span>";
+  $("marca").children[0].textContent = partes.join(" ");
+  $("marca").children[1].textContent = ult;
+  if (!ult) $("marca").children[1].remove();
+  $("eslogan").textContent = T.eslogan;
+  $("zona").textContent = T.zona;
+  $("pin-nombre").textContent = nombreMin + ".";
+  const precios = T.productos.filter(p => p.disponible).flatMap(p => [p.precio, p.precioMedia]).filter(Boolean);
+  if (precios.length) $("desde").textContent = "desde " + dinero(Math.min.apply(null, precios));
+  else $("desde").hidden = true;
+
+  // Patrón de huevitos dibujados (mantel)
+  const doodle =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="170" height="170" viewBox="0 0 170 170" fill="none" stroke="#1b1b1b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M18 52c-8-18 10-34 28-26 14-14 40-6 38 14 16 8 10 32-8 32-6 16-32 18-40 4-16 2-26-12-18-24z"/><circle cx="50" cy="48" r="9"/>' +
+    '<ellipse cx="128" cy="40" rx="17" ry="22" transform="rotate(20 128 40)"/><path d="M150 18c6 4 9 10 10 16M154 10c3 2 5 4 6 7"/>' +
+    '<path d="M98 120c0-18 9-32 20-32s20 14 20 32"/><path d="M96 124l8-8 7 8 7-8 7 8 7-8 7 8"/><path d="M96 132c2 14 10 22 22 22s20-8 22-22"/>' +
+    '<ellipse cx="34" cy="132" rx="16" ry="21" transform="rotate(-25 34 132)"/>' +
+    '</svg>';
+  $("mantel").style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(doodle) + '")';
+
+  T.horarios.forEach(h => $("f-hora").add(new Option(h, h)));
+  T.pagos.forEach(p => $("f-pago").add(new Option(p, p)));
+
+  const campos = ["f-nombre","f-dir","f-ref","f-tel","f-pago"];
+
+  // ---------- Referidos ----------
+  const REF = Object.assign({ activo: false, descuentoInvitado: 0, premioReferidor: 0 }, T.referidos);
+  const leer = k => { try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } };
+  const guardar = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch(e){} };
+  const limpiarCodigo = v => String(v || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 16);
+  let miCodigo = leer("mi-codigo");
+  let invitadoPor = "";
+  let misCreditos = 0;
+  if (REF.activo) {
+    const q = limpiarCodigo(new URLSearchParams(location.search).get("ref"));
+    if (q && q !== miCodigo && !leer("ya-pidio")) guardar("invitado-por", q);
+    invitadoPor = leer("ya-pidio") ? "" : limpiarCodigo(leer("invitado-por"));
+  }
+  const nombreDeCodigo = c => { const n = c.split("-")[0].toLowerCase(); return n.charAt(0).toUpperCase() + n.slice(1); };
+  function nuevoCodigo(nombre){
+    const base = nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, " ").trim().split(/\s+/)[0].slice(0, 8) || "VECINO";
+    const az = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    return base + "-" + az[Math.floor(Math.random() * az.length)] + az[Math.floor(Math.random() * az.length)];
+  }
+  function descuentos(sub, huevos){
+    if (!REF.activo || !sub) return { bienvenida: 0, creditos: 0, nCred: 0 };
+    const bienvenida = invitadoPor ? Math.min(REF.descuentoInvitado, sub) : 0;
+    const nCred = Math.max(0, Math.min(misCreditos, Math.floor(huevos / CUBETA), Math.floor((sub - bienvenida) / (REF.premioReferidor || 1))));
+    return { bienvenida, creditos: nCred * REF.premioReferidor, nCred };
+  }
+  function pintarReferidos(){
+    if (!REF.activo) return;
+    const inv = $("invito");
+    inv.hidden = !invitadoPor;
+    if (invitadoPor) {
+      inv.innerHTML = '<span class="regalo"></span><div><b></b><span></span></div>';
+      inv.querySelector(".regalo").textContent = "-" + dinero(REF.descuentoInvitado);
+      inv.querySelector("b").textContent = nombreDeCodigo(invitadoPor) + " te invitó";
+      inv.querySelector("div span").textContent = "Tienes " + dinero(REF.descuentoInvitado) + " de descuento en tu primer pedido.";
+    }
+    $("invita").hidden = false;
+    $("r-inv").textContent = dinero(REF.descuentoInvitado);
+    $("r-ref").textContent = dinero(REF.premioReferidor);
+    const t = $("inv-tarjeta");
+    if (!miCodigo) { t.textContent = "Después de tu primer pedido aparece aquí tu enlace para invitar vecinos."; return; }
+    t.innerHTML = 'tu código<div class="codigo"></div><span class="creditos" hidden></span><button type="button">Compartir mi enlace</button>';
+    t.querySelector(".codigo").textContent = miCodigo;
+    if (misCreditos) {
+      const c = t.querySelector(".creditos"); c.hidden = false;
+      c.textContent = "Tienes " + misCreditos + (misCreditos === 1 ? " crédito" : " créditos") + " · " + dinero(misCreditos * REF.premioReferidor);
+    }
+    t.querySelector("button").onclick = compartir;
+  }
+  function enlaceInvitacion(){
+    const base = leer("url-tienda") || (location.origin + location.pathname);
+    return base.split("?")[0] + "?ref=" + encodeURIComponent(miCodigo);
+  }
+  function compartir(){
+    const texto = "¡Vecino! Yo le compro los huevos a " + T.nombre + ": frescos y te los llevan a la casa. Con mi enlace te descuentan " +
+      dinero(REF.descuentoInvitado) + " en tu primer pedido:";
+    const url = enlaceInvitacion();
+    if (navigator.share) { navigator.share({ title: T.nombre, text: texto, url }).catch(() => {}); return; }
+    window.location.href = "https://api.whatsapp.com/send?text=" + encodeURIComponent(texto + " " + url);
+  }
+  function cargarCreditos(){
+    if (!REF.activo || !miCodigo || !T.registroURL) return;
+    fetch(T.registroURL + "?codigo=" + encodeURIComponent(miCodigo))
+      .then(r => r.json())
+      .then(j => { misCreditos = Math.max(0, Number(j.disponibles) || 0); pintarReferidos(); actualizar(false); })
+      .catch(() => {});
+  }
+  try {
+    const g = JSON.parse(localStorage.getItem("cliente") || "{}");
+    campos.forEach(c => { if (g[c]) $(c).value = g[c]; });
+  } catch(e){}
+
+  // ---------- Mascota ----------
+  const frases = ["¡hola, vecino!", "shh… no le digas a nadie que soy un huevo", "¿te gusta mi disfraz de gallina?", "recién puestos esta mañana", "te los llevo sin romper ni uno"];
+  let fi = 0, hablandoHasta = 0;
+  function decir(t, ms){
+    const b = $("burbuja");
+    b.classList.add("cambio");
+    setTimeout(() => { b.textContent = t; b.classList.remove("cambio"); }, 180);
+    hablandoHasta = Date.now() + (ms || 0);
+  }
+  setInterval(() => { if (Date.now() > hablandoHasta) decir(frases[++fi % frases.length]); }, 4200);
+  const masc = $("mascota");
+  function saltar(){ if (quieto) return; masc.classList.remove("salto"); void masc.offsetWidth; masc.classList.add("salto"); }
+  masc.addEventListener("animationend", e => { if (e.animationName === "salto") masc.classList.remove("salto"); });
+  masc.addEventListener("click", () => { saltar(); decir("¡cocoroc… digo, hola!", 2500); });
+
+  // ---------- Cajas ----------
+  // Cada producto tiene su color de caja; t = color del texto sobre esa caja
+  const COLORES = [{ c:"#1ea7dd" }, { c:"#a53fc0", t:"#fff" }, { c:"#7fdc8f" }, { c:"#f9b51b" }];
+  const opciones = [];
+  const lista = $("lista");
+  T.productos.forEach((p, idx) => {
+    const col = COLORES[idx % COLORES.length];
+    const el = document.createElement("article");
+    el.className = "caja" + (p.disponible ? "" : " agotada");
+    el.style.setProperty("--c", col.c);
+    if (col.t) el.style.setProperty("--t", col.t);
+    el.innerHTML =
+      '<div class="cab"><div class="mini"></div><div class="fila"><div class="nom"></div><span class="pildora"></span></div>' +
+        '<div class="cont"></div></div>' +
+      '<div class="foto"><span class="cuenta"></span>' +
+        '<img src="img/cubeta.webp" width="720" height="857" alt="" decoding="async"></div>' +
+      '<div class="ops"></div>';
+    el.querySelector(".foto img").alt = "Cubeta de " + CUBETA + " " + p.nombre;
+    el.querySelector(".mini").textContent = nombreMin + " · del barrio";
+    el.querySelector(".nom").textContent = p.nombre;
+    el.querySelector(".pildora").textContent = p.etiqueta || "frescos";
+    el.querySelector(".cont").innerHTML = "<b></b><br>";
+    el.querySelector(".cont b").textContent = p.detalle;
+    el.querySelector(".cont").append("cubeta de " + CUBETA + (p.precioMedia ? " · media de " + CUBETA / 2 : ""));
+    const ops = el.querySelector(".ops"), cuenta = el.querySelector(".cuenta");
+    if (!p.disponible) { ops.innerHTML = '<span class="agot">agotado por hoy</span>'; lista.appendChild(el); return; }
+
+    const tams = [{ key: p.id + "-cubeta", tam: "Cubeta", huevos: CUBETA, precio: p.precio, img: "img/cubeta.webp", w: 720, h: 857 }];
+    if (p.precioMedia) tams.push({ key: p.id + "-media", tam: "Media cubeta", huevos: CUBETA / 2, precio: p.precioMedia, img: "img/media-cubeta.webp", w: 480, h: 874 });
+    const foto = el.querySelector(".foto");
+    tams.forEach(o => {
+      o.p = p; carrito[o.key] = 0; opciones.push(o);
+      const row = document.createElement("div");
+      row.className = "op";
+      row.innerHTML = '<img class="mini-cub" alt="" decoding="async" loading="lazy"><div class="info"><div class="tam"></div><div class="precio"><small></small><span></span></div></div><div class="step"></div>';
+      const mc = row.querySelector(".mini-cub"); mc.src = o.img; mc.width = o.w; mc.height = o.h;
+      row.querySelector(".tam").textContent = o.tam.toLowerCase() + " · " + o.huevos + " huevos";
+      row.querySelector(".precio small").textContent = T.moneda;
+      row.querySelector(".precio span").textContent = num(o.precio);
+      const menos = boton("−", "Quitar " + o.tam.toLowerCase() + " de " + p.nombre);
+      const q = document.createElement("span"); q.className = "q"; q.textContent = "0";
+      const mas = boton("+", "Agregar " + o.tam.toLowerCase() + " de " + p.nombre); mas.className = "mas";
+      menos.disabled = true;
+      menos.onclick = () => cambiar(-1);
+      mas.onclick = () => { if (cambiar(1)) volar(mas); };
+      row.querySelector(".step").append(menos, q, mas);
+      ops.appendChild(row);
+      function cambiar(d){
+        const antes = carrito[o.key];
+        carrito[o.key] = Math.max(0, Math.min(99, antes + d));
+        if (carrito[o.key] === antes) return false;
+        q.textContent = carrito[o.key];
+        q.classList.remove("pop"); void q.offsetWidth; q.classList.add("pop");
+        menos.disabled = carrito[o.key] === 0;
+        row.classList.toggle("activa", carrito[o.key] > 0);
+        const tot = tams.reduce((a, t) => a + carrito[t.key], 0);
+        cuenta.textContent = "×" + tot;
+        el.classList.toggle("activa", tot > 0);
+        if (d > 0) { saltar(); foto.classList.remove("salta"); void foto.offsetWidth; foto.classList.add("salta"); } else decir("¿seguro? ellas lo pusieron con cariño", 2500);
+        actualizar(d > 0);
+        return true;
+      }
+    });
+    lista.appendChild(el);
+  });
+
+  function boton(txt, aria){
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = txt; b.setAttribute("aria-label", aria);
+    return b;
+  }
+
+  function volar(desde){
+    const c = $("contador");
+    if (quieto || !Element.prototype.animate) { botar(); return; }
+    const a = desde.getBoundingClientRect(), b = c.getBoundingClientRect();
+    const h = document.createElement("div");
+    h.className = "vuela";
+    h.style.left = (a.left + a.width / 2 - 12) + "px"; h.style.top = (a.top + a.height / 2 - 15) + "px";
+    document.body.appendChild(h);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    h.animate([
+      { transform: "translate(0,0) rotate(0) scale(1)" },
+      { transform: "translate(" + dx * .35 + "px," + (Math.min(dy, 0) - 90) + "px) rotate(200deg) scale(1.3)", offset: .45 },
+      { transform: "translate(" + dx + "px," + dy + "px) rotate(400deg) scale(.6)" }
+    ], { duration: 650, easing: "cubic-bezier(.4,0,.6,1)" }).onfinish = () => { h.remove(); botar(); };
+  }
+  function botar(){ const c = $("contador"); c.classList.remove("bote"); void c.offsetWidth; c.classList.add("bote"); }
+
+  function items(){
+    return opciones.filter(o => carrito[o.key] > 0)
+      .map(o => ({ o, p: o.p, q: carrito[o.key], sub: o.precio * carrito[o.key] }));
+  }
+
+  // ---------- Plato (medidor) ----------
+  const NIVELES = [
+    [0,   "plato vacío",                 "Agrega una caja y servimos."],
+    [30,  "desayunos asegurados",        "Suficiente para un par de semanas de huevitos."],
+    [60,  "nivel: familia numerosa",     "¿Domingo de desayuno con toda la familia?"],
+    [90,  "nivel: ¿abres una panadería?", "Las gallinas están haciendo horas extra."],
+    [150, "nivel: leyenda del barrio",   "El barrio entero te debe un pie de limón."]
+  ];
+  function plato(huevos){
+    let n = NIVELES[0]; NIVELES.forEach(x => { if (huevos >= x[0]) n = x; });
+    $("p-num").textContent = huevos;
+    $("revuelto").style.transform = "scale(" + (huevos ? Math.min(1.35, .75 + huevos / 250) : 0) + ")";
+    $("centro").style.setProperty("--yema", huevos ? "transparent" : "#17a0d4");
+    $("p-nivel").textContent = n[1];
+    $("p-dato").textContent = huevos ? "≈ " + Math.floor(huevos / 2) + " desayunos de 2 huevos. " + n[2] : n[2];
+    masc.classList.toggle("feliz", huevos >= 60);
+    return n;
+  }
+
+  let nivelPrevio = 0;
+  function actualizar(subio){
+    const its = items();
+    const sub = its.reduce((a, i) => a + i.sub, 0);
+    const unidades = its.reduce((a, i) => a + i.q, 0);
+    const huevos = its.reduce((a, i) => a + i.q * i.o.huevos, 0);
+    const ds = descuentos(sub, huevos);
+    const total = its.length ? sub - ds.bienvenida - ds.creditos + T.costoDelivery : 0;
+    const nCub = its.filter(i => i.o.tam === "Cubeta").reduce((a, i) => a + i.q, 0);
+    const nMed = unidades - nCub;
+    const n = plato(huevos);
+    if (subio && n[0] > nivelPrevio) decir(n[1] + "!", 3000);
+    else if (subio) decir(["¡eso!", "¡buena elección!", "¡una más!", "las gallinas aplauden"][unidades % 4], 2000);
+    nivelPrevio = n[0];
+
+    const r = $("resumen");
+    r.innerHTML = "<h4>tu pedido <span class=\"pildora\"></span></h4>";
+    r.querySelector(".pildora").textContent = "pedido nuevo";
+    if (!its.length) {
+      const v = document.createElement("div"); v.className = "vacio"; v.textContent = "Todavía vacío… las gallinas esperan."; r.appendChild(v);
+    } else {
+      its.forEach(i => r.appendChild(fila(i.q + " × " + i.o.tam.toLowerCase() + " " + i.p.nombre, dinero(i.sub))));
+      if (ds.bienvenida) { const f = fila("Bienvenida (te invitó " + nombreDeCodigo(invitadoPor) + ")", "-" + dinero(ds.bienvenida)); f.classList.add("desc"); r.appendChild(f); }
+      if (ds.creditos) { const f = fila("Tus créditos por invitar (" + ds.nCred + ")", "-" + dinero(ds.creditos)); f.classList.add("desc"); r.appendChild(f); }
+      r.appendChild(fila("Delivery", T.costoDelivery ? dinero(T.costoDelivery) : "Gratis"));
+      const t = fila("total", dinero(total)); t.classList.add("total"); r.appendChild(t);
+    }
+    $("pedir").disabled = !its.length;
+    $("barra-total").textContent = its.length ? dinero(total) : "";
+    $("contador").textContent = unidades;
+    $("barra-txt").innerHTML = "Pedir por WhatsApp<small></small>";
+    $("barra-txt").querySelector("small").textContent = its.length
+      ? (T.minimoHuevos && huevos < T.minimoHuevos ? "Mínimo " + (T.minimoHuevos === CUBETA ? "1 cubeta o 2 medias" : T.minimoHuevos + " huevos")
+        : [nCub ? nCub + (nCub === 1 ? " cubeta" : " cubetas") : "", nMed ? nMed + (nMed === 1 ? " media" : " medias") : ""].filter(Boolean).join(" + ") + " · " + huevos + " huevos")
+      : "Elige una caja para empezar";
+    $("error").textContent = "";
+  }
+
+  function fila(a, b){
+    const d = document.createElement("div"); d.className = "fila";
+    const x = document.createElement("span"); x.textContent = a;
+    const y = document.createElement("span"); y.textContent = b;
+    d.append(x, y); return d;
+  }
+
+  function error(msg, campo){
+    const e = $("error");
+    e.textContent = msg;
+    e.classList.remove("sacudir"); void e.offsetWidth; e.classList.add("sacudir");
+    if (campo) { $(campo).focus(); $(campo).scrollIntoView({ block: "center" }); }
+  }
+
+  // Clave interna para que el backend no registre dos veces el mismo pedido.
+  // El número que ve el cliente (001, 002…) lo asigna la hoja de Google al enviar.
+  const clave = (() => {
+    const az = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let r = ""; for (let i = 0; i < 8; i++) r += az[Math.floor(Math.random() * az.length)];
+    return r;
+  })();
+  let enviando = false;
+
+  $("pedir").onclick = async () => {
+    if (enviando) return;
+    const its = items();
+    const sub = its.reduce((a, i) => a + i.sub, 0);
+    const nombre = $("f-nombre").value.trim();
+    const dir = $("f-dir").value.trim();
+    if (!its.length) return;
+    if (T.pedidoMinimo && sub < T.pedidoMinimo) return error("El pedido mínimo es " + dinero(T.pedidoMinimo) + ".");
+    const nHuevos = its.reduce((a, i) => a + i.q * i.o.huevos, 0);
+    if (T.minimoHuevos && nHuevos < T.minimoHuevos) return error("El pedido mínimo es " + (T.minimoHuevos === CUBETA ? "1 cubeta o 2 medias" : T.minimoHuevos + " huevos") + ". ¡Agrega otra media!");
+    if (!nombre) return error("Escribe tu nombre.", "f-nombre");
+    if (!dir) return error("Falta tu dirección para el delivery.", "f-dir");
+
+    const g = {}; campos.forEach(c => g[c] = $(c).value.trim());
+    try { localStorage.setItem("cliente", JSON.stringify(g)); } catch(e){}
+    if (REF.activo && !miCodigo) { miCodigo = nuevoCodigo(nombre); guardar("mi-codigo", miCodigo); }
+
+    let ds = descuentos(sub, nHuevos);
+    const pedido = {
+      clave, nombre, direccion: dir, referencia: g["f-ref"], telefono: g["f-tel"],
+      horario: $("f-hora").value, pago: $("f-pago").value, notas: $("f-notas").value.trim(),
+      items: its.map(i => ({ id: i.o.key, nombre: i.p.nombre, detalle: i.o.tam + " · " + i.o.huevos + " huevos", cantidad: i.q, precio: i.o.precio, huevos: i.o.huevos })),
+      subtotal: sub, delivery: T.costoDelivery, total: sub - ds.bienvenida - ds.creditos + T.costoDelivery,
+      codigo: REF.activo ? miCodigo : "", invitadoPor: REF.activo ? invitadoPor : ""
+    };
+
+    enviando = true;
+    $("listo-txt").textContent = "Anotando tu pedido…";
+    if (!quieto) $("listo").classList.add("on");
+    const t0 = Date.now();
+    const res = await registrar(pedido);
+    let numero = "", nCred = ds.nCred;
+    if (res && res.ok) {
+      numero = res.numero || "";
+      ds = { bienvenida: Number(res.descBienvenida) || 0, creditos: Number(res.descCreditos) || 0 };
+      nCred = Number(res.creditos) || 0;
+      misCreditos = Math.max(0, misCreditos - nCred);
+    }
+    const total = sub - ds.bienvenida - ds.creditos + T.costoDelivery;
+    guardar("ya-pidio", "1"); guardar("invitado-por", "");
+
+    const L = [];
+    L.push("¡Hola! Quiero hacer un pedido de huevos:", numero ? "*Pedido N° " + numero + "*" : "*Pedido nuevo*", "");
+    its.forEach(i => L.push("• " + i.q + " × " + i.o.tam + " " + i.p.nombre + " (" + i.o.huevos + " huevos) = " + dinero(i.sub)));
+    L.push("");
+    if (ds.bienvenida || ds.creditos) L.push("Subtotal: " + dinero(sub));
+    if (ds.bienvenida) L.push("Descuento de bienvenida (invitado por " + invitadoPor + "): -" + dinero(ds.bienvenida));
+    if (ds.creditos) L.push("Créditos por invitar (" + nCred + "): -" + dinero(ds.creditos));
+    L.push("Delivery: " + (T.costoDelivery ? dinero(T.costoDelivery) : "Gratis"));
+    L.push("*Total: " + dinero(total) + "*", "");
+    L.push("*Nombre:* " + nombre);
+    L.push("*Dirección:* " + dir);
+    if (g["f-ref"]) L.push("*Referencia:* " + g["f-ref"]);
+    if (g["f-tel"]) L.push("*Teléfono:* " + g["f-tel"]);
+    L.push("*Horario:* " + $("f-hora").value);
+    L.push("*Pago:* " + $("f-pago").value);
+    const notas = $("f-notas").value.trim();
+    if (notas) L.push("*Notas:* " + notas);
+    if (REF.activo && !T.registroURL && invitadoPor) L.push("*Invitado por:* " + invitadoPor);
+    if (REF.activo && miCodigo) L.push("*Mi código:* " + miCodigo);
+
+    invitadoPor = "";
+    const url = "https://api.whatsapp.com/send?phone=" + T.whatsapp + "&text=" + encodeURIComponent(L.join("\n"));
+    $("listo-txt").textContent = (numero ? "Pedido N° " + numero + ". " : "") + "Te llevamos a WhatsApp para confirmar…";
+    if (quieto) { window.location.href = url; return; }
+    setTimeout(() => { window.location.href = url; }, Math.max(900, 1300 - (Date.now() - t0)));
+  };
+  window.addEventListener("pageshow", () => {
+    $("listo").classList.remove("on"); enviando = false;
+    pintarReferidos(); actualizar(false);
+  });
+
+  // Guarda el pedido en la hoja de Google (si registroURL está configurado) y devuelve
+  // su respuesta: número de pedido y descuentos confirmados. Si no responde a tiempo, sigue sin número.
+  async function registrar(pedido){
+    if (!T.registroURL) return null;
+    const body = JSON.stringify(pedido);
+    const ctrl = window.AbortController ? new AbortController() : null;
+    const corte = setTimeout(() => ctrl && ctrl.abort(), 7000);
+    try {
+      const r = await fetch(T.registroURL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, signal: ctrl && ctrl.signal });
+      return await r.json();
+    } catch(e) {
+      try { navigator.sendBeacon && navigator.sendBeacon(T.registroURL, new Blob([body], { type: "text/plain" })); } catch(e2){}
+      return null;
+    } finally { clearTimeout(corte); }
+  }
+
+  pintarReferidos();
+  actualizar(false);
+  cargarCreditos();
+})();
+</script>
+</body>
+</html>
