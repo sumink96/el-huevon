@@ -11,7 +11,7 @@ window.TIENDA = {
 
   // URL de tu backend en Google Sheets (termina en /exec). Déjalo "" para no guardar pedidos.
   // Cómo obtenerla: ver LEEME.md → "Registro de pedidos".
-  registroURL: "",
+  registroURL: "https://script.google.com/macros/s/AKfycbzlTMgQLk9sR3io-hQGdtdYPpL-zYoUp36Uq79yM2ecpQsbKA-x8O3d698H-tNVRcDf/exec",
 
   moneda: "$",          // símbolo que se muestra antes del precio (ej. "S/", "$", "Bs")
   decimales: 0,         // 0 si tus precios no llevan decimales
