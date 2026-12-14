@@ -11,7 +11,8 @@
 <style>
   :root{--naranja:#f47b20;--celeste:#1ea7dd;--morado:#a53fc0;--menta:#7fdc8f;--amarillo:#f9b51b;--tinta:#2a1d1a;--crema:#fff8ef;
     --f:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
-    --t:50mm}               /* tamaño de cada tarjeta: 4 × 50 mm = cuadro de 20 × 20 cm */
+    --n:4;--t:50mm;--z:1}   /* 4×4 de 5 cm (cuadro de 20 cm). Con ?n=3: 3×3 de 6,5 cm */
+  body.n3{--n:3;--t:65mm;--z:1.3}
   *{box-sizing:border-box}
   body{margin:0;font-family:var(--f);background:#eee6dc;color:var(--tinta)}
 
@@ -23,8 +24,8 @@
   .ayuda button.prim{background:var(--tinta);color:#fff}
 
   /* ---------- Hoja ---------- */
-  .hoja{width:calc(var(--t) * 4 + 16mm);margin:0 auto 30px;padding:8mm;background:#fff;position:relative}
-  .rejilla{display:grid;grid-template-columns:repeat(4,var(--t));grid-auto-rows:var(--t);position:relative}
+  .hoja{width:calc(var(--t) * var(--n) + 16mm);margin:0 auto 30px;padding:8mm;background:#fff;position:relative}
+  .rejilla{display:grid;grid-template-columns:repeat(var(--n),var(--t));grid-auto-rows:var(--t);position:relative}
   /* líneas de corte entre tarjetas */
   .rejilla::after{content:"";position:absolute;inset:0;pointer-events:none;
     background:
@@ -33,7 +34,7 @@
   /* marcas de corte por fuera */
   .marca-corte{position:absolute;background:var(--tinta)}
 
-  .tarjeta{position:relative;overflow:hidden;background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2.4mm 2.6mm 2.2mm;text-align:center}
+  .tarjeta{width:50mm;height:50mm;zoom:var(--z);position:relative;overflow:hidden;background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2.4mm 2.6mm 2.2mm;text-align:center}
   /* Lo primero que se lee: CUBETA DE HUEVOS */
   .tarjeta .titulo{line-height:.82;font-weight:900;letter-spacing:-.045em;text-transform:uppercase}
   .tarjeta .titulo b{display:block;font-size:8.4mm}
@@ -61,7 +62,7 @@
     body{background:#fff}
     .ayuda{display:none}
     .hoja{margin:0 auto;padding:12mm 0 0;width:auto}
-    .rejilla{width:calc(var(--t) * 4);margin:0 auto}
+    .rejilla{width:calc(var(--t) * var(--n));margin:0 auto}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
@@ -69,8 +70,8 @@
 <body>
 
 <div class="ayuda">
-  <h1>16 tarjetas con QR para repartir</h1>
-  Cada tarjeta mide <b>5 × 5 cm</b>; la hoja completa es un cuadro de <b>20 × 20 cm</b> en hoja carta.
+  <h1><span id="cuantas">16</span> tarjetas con QR para repartir</h1>
+  Cada tarjeta mide <b id="medida">5 × 5 cm</b>, en hoja carta.
   <ol>
     <li>Escanea un QR con tu celular para probar que abre la tienda.</li>
     <li>Imprime: tamaño <b>Carta</b>, escala <b>100 %</b> (no "ajustar a la página") y activa <b>Gráficos de fondo</b>.</li>
@@ -78,6 +79,10 @@
   </ol>
   <div class="fila">
     <button class="prim" onclick="print()">Imprimir</button>
+    <select id="tam" aria-label="Tamaño">
+      <option value="4">4×4 · 16 tarjetas de 5 cm</option>
+      <option value="3">3×3 · 9 tarjetas de 6,5 cm</option>
+    </select>
     <select id="modo" aria-label="Estilo">
       <option value="color">A todo color</option>
       <option value="ahorro">Ahorra tinta (fondo blanco)</option>
@@ -107,8 +112,14 @@
   const colores = [["--naranja",0],["--celeste",1],["--amarillo",0],["--menta",0],["--morado",1]];
   const svg = typeof qrcode === "undefined" ? null : qrSvg(URL_TIENDA);
   const rej = document.getElementById("rejilla");
-  for (let i = 0; i < 16; i++) {
-    const f = Math.floor(i / 4), c = i % 4;
+  const N = new URLSearchParams(location.search).get("n") === "3" ? 3 : 4;
+  document.body.classList.toggle("n3", N === 3);
+  document.getElementById("cuantas").textContent = N * N;
+  document.getElementById("medida").textContent = N === 3 ? "6,5 × 6,5 cm" : "5 × 5 cm";
+  const tam = document.getElementById("tam"); tam.value = String(N);
+  tam.onchange = () => { location.search = tam.value === "3" ? "?n=3" : ""; };
+  for (let i = 0; i < N * N; i++) {
+    const f = Math.floor(i / N), c = i % N;
     const [color, oscura] = colores[(c + f * 2) % colores.length];
     const t = document.createElement("div");
     t.className = "tarjeta" + (oscura ? " oscura" : "");
@@ -125,7 +136,7 @@
 
   // Marcas de corte por fuera del cuadro
   const hoja = document.querySelector(".rejilla");
-  for (let k = 0; k <= 4; k++) {
+  for (let k = 0; k <= N; k++) {
     const p = "calc(var(--t) * " + k + ")";
     [["top:-6mm;height:4mm;width:.2mm;left:" + p],["bottom:-6mm;height:4mm;width:.2mm;left:" + p],
      ["left:-6mm;width:4mm;height:.2mm;top:" + p],["right:-6mm;width:4mm;height:.2mm;top:" + p]]
