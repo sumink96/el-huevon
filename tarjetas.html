@@ -57,6 +57,15 @@
   body.ahorro .tarjeta .pide{background:var(--tinta) !important;color:#fff !important}
   body.ahorro .huevito{display:none}
 
+  /* impresora de blanco y negro: fondo blanco, todo en negro puro, guías de corte punteadas */
+  body.bn .tarjeta{background:#fff !important;color:#000 !important;box-shadow:inset 0 0 0 .25mm #000;outline:none}
+  body.bn .tarjeta .titulo b{font-size:8.8mm}
+  body.bn .tarjeta .pide{background:#000 !important;color:#fff !important}
+  body.bn .tarjeta .qr{box-shadow:none;border:.5mm solid #000}
+  body.bn .tarjeta .qr svg path{fill:#000}
+  body.bn .tarjeta .foto,body.bn .tarjeta .abajo img{filter:grayscale(1) contrast(1.15)}
+  body.bn .huevito{display:none}
+
   @media print{
     @page{size:letter;margin:0}
     body{background:#fff}
@@ -86,6 +95,7 @@
     <select id="modo" aria-label="Estilo">
       <option value="color">A todo color</option>
       <option value="ahorro">Ahorra tinta (fondo blanco)</option>
+      <option value="bn">Impresora blanco y negro</option>
     </select>
   </div>
 </div>
@@ -144,8 +154,12 @@
   }
 
   const modo = document.getElementById("modo");
-  modo.value = localStorage.getItem("tarjetas-modo") || "color";
-  const aplicar = () => { document.body.classList.toggle("ahorro", modo.value === "ahorro"); localStorage.setItem("tarjetas-modo", modo.value); };
+  modo.value = new URLSearchParams(location.search).get("modo") || localStorage.getItem("tarjetas-modo") || "color";
+  const aplicar = () => {
+    document.body.classList.toggle("ahorro", modo.value === "ahorro");
+    document.body.classList.toggle("bn", modo.value === "bn");
+    localStorage.setItem("tarjetas-modo", modo.value);
+  };
   modo.onchange = aplicar; aplicar();
 </script>
 </body>
