@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarjetas con QR · El Huevón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  :root{--naranja:#f47b20;--celeste:#1ea7dd;--morado:#a53fc0;--menta:#7fdc8f;--amarillo:#f9b51b;--tinta:#2a1d1a;--crema:#fff8ef;
+    --f:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --t:50mm}               /* tamaño de cada tarjeta: 4 × 50 mm = cuadro de 20 × 20 cm */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--f);background:#eee6dc;color:var(--tinta)}
+
+  .ayuda{max-width:560px;margin:24px auto;padding:20px 22px;background:#fff;border-radius:22px;font-size:15px;line-height:1.45}
+  .ayuda h1{margin:0 0 8px;font-size:22px;letter-spacing:-.02em}
+  .ayuda ol{margin:8px 0 14px;padding-left:20px}
+  .ayuda .fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .ayuda button,.ayuda select{font:inherit;font-weight:800;font-size:16px;padding:11px 18px;border:2.5px solid var(--tinta);border-radius:999px;background:#fff;color:var(--tinta);cursor:pointer}
+  .ayuda button.prim{background:var(--tinta);color:#fff}
+
+  /* ---------- Hoja ---------- */
+  .hoja{width:calc(var(--t) * 4 + 16mm);margin:0 auto 30px;padding:8mm;background:#fff;position:relative}
+  .rejilla{display:grid;grid-template-columns:repeat(4,var(--t));grid-auto-rows:var(--t);position:relative}
+  /* líneas de corte entre tarjetas */
+  .rejilla::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      repeating-linear-gradient(90deg,transparent 0 calc(var(--t) - .15mm),rgba(42,29,26,.35) calc(var(--t) - .15mm) var(--t)),
+      repeating-linear-gradient(0deg,transparent 0 calc(var(--t) - .15mm),rgba(42,29,26,.35) calc(var(--t) - .15mm) var(--t))}
+  /* marcas de corte por fuera */
+  .marca-corte{position:absolute;background:var(--tinta)}
+
+  .tarjeta{position:relative;overflow:hidden;background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2.4mm 2.6mm 2.2mm;text-align:center}
+  /* Lo primero que se lee: CUBETA DE HUEVOS */
+  .tarjeta .titulo{line-height:.82;font-weight:900;letter-spacing:-.045em;text-transform:uppercase}
+  .tarjeta .titulo b{display:block;font-size:8.4mm}
+  .tarjeta .titulo span{display:block;font-size:4.5mm;letter-spacing:-.02em;margin-top:.5mm}
+  .tarjeta .medio{display:flex;align-items:center;justify-content:center;gap:1.6mm;width:100%}
+  .tarjeta .foto{width:15.5mm;height:auto;display:block;transform:rotate(-7deg);filter:drop-shadow(.6mm .9mm .5mm rgba(42,29,26,.35))}
+  .tarjeta .qr{background:#fff;border-radius:2mm;padding:1.2mm;box-shadow:.6mm .8mm 0 rgba(42,29,26,.2)}
+  .tarjeta .qr svg{display:block;width:21mm;height:21mm}
+  .tarjeta .abajo{display:flex;align-items:center;gap:1.2mm;line-height:1}
+  .tarjeta .abajo img{width:4.6mm;height:4.6mm;object-fit:contain;display:block}
+  .tarjeta .pide{display:inline-block;background:var(--tinta);color:#fff;border-radius:99px;padding:.7mm 2.2mm .9mm;font-weight:800;font-size:2.7mm;letter-spacing:-.01em;white-space:nowrap}
+  .tarjeta .marca{font-weight:900;font-size:3.1mm;letter-spacing:-.04em;white-space:nowrap}
+  .tarjeta.oscura{color:#fff}
+  .tarjeta.oscura .pide{background:#fff;color:var(--tinta)}
+  .huevito{position:absolute;width:6mm;aspect-ratio:.8;border-radius:50% 50% 50% 50%/58% 58% 42% 42%;
+    background:radial-gradient(ellipse at 34% 28%,#fff 0 18%,#f4efe8 50%,#ddd4c8 100%);opacity:.9}
+
+  /* versión que gasta poca tinta */
+  body.ahorro .tarjeta{background:#fff !important;color:var(--tinta) !important;border:.5mm solid var(--c)}
+  body.ahorro .tarjeta .pide{background:var(--tinta) !important;color:#fff !important}
+  body.ahorro .huevito{display:none}
+
+  @media print{
+    @page{size:letter;margin:0}
+    body{background:#fff}
+    .ayuda{display:none}
+    .hoja{margin:0 auto;padding:12mm 0 0;width:auto}
+    .rejilla{width:calc(var(--t) * 4);margin:0 auto}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<div class="ayuda">
+  <h1>16 tarjetas con QR para repartir</h1>
+  Cada tarjeta mide <b>5 × 5 cm</b>; la hoja completa es un cuadro de <b>20 × 20 cm</b> en hoja carta.
+  <ol>
+    <li>Escanea un QR con tu celular para probar que abre la tienda.</li>
+    <li>Imprime: tamaño <b>Carta</b>, escala <b>100 %</b> (no "ajustar a la página") y activa <b>Gráficos de fondo</b>.</li>
+    <li>Recorta por las líneas grises. Mejor en cartulina o papel grueso.</li>
+  </ol>
+  <div class="fila">
+    <button class="prim" onclick="print()">Imprimir</button>
+    <select id="modo" aria-label="Estilo">
+      <option value="color">A todo color</option>
+      <option value="ahorro">Ahorra tinta (fondo blanco)</option>
+    </select>
+  </div>
+</div>
+
+<div class="hoja">
+  <div class="rejilla" id="rejilla"></div>
+</div>
+
+<script>
+  const URL_TIENDA = "https://sumink96.github.io/el-huevon/";
+
+  // QR como SVG (se ve nítido a cualquier tamaño al imprimir)
+  function qrSvg(texto) {
+    const qr = qrcode(0, "M"); qr.addData(texto); qr.make();
+    const n = qr.getModuleCount(), q = 2; // 2 módulos de margen blanco
+    let d = "";
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+      if (qr.isDark(y, x)) d += "M" + (x + q) + " " + (y + q) + "h1v1h-1z";
+    const t = n + q * 2;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + t + " " + t + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#2a1d1a"/></svg>';
+  }
+
+  // Colores en diagonal para que dos tarjetas vecinas nunca se repitan
+  const colores = [["--naranja",0],["--celeste",1],["--amarillo",0],["--menta",0],["--morado",1]];
+  const svg = typeof qrcode === "undefined" ? null : qrSvg(URL_TIENDA);
+  const rej = document.getElementById("rejilla");
+  for (let i = 0; i < 16; i++) {
+    const f = Math.floor(i / 4), c = i % 4;
+    const [color, oscura] = colores[(c + f * 2) % colores.length];
+    const t = document.createElement("div");
+    t.className = "tarjeta" + (oscura ? " oscura" : "");
+    t.style.setProperty("--c", "var(" + color + ")");
+    t.innerHTML =
+      '<span class="huevito" style="left:-2.4mm;top:3mm;transform:rotate(-20deg)"></span>' +
+      '<span class="huevito" style="right:-2.2mm;top:11mm;width:5mm;transform:rotate(18deg)"></span>' +
+      '<div class="titulo"><b>Cubeta</b><span>de huevos</span></div>' +
+      '<div class="medio"><img class="foto" src="img/cubeta.webp" alt="Cubeta de 30 huevos">' +
+        '<div class="qr">' + (svg || "<div style='width:21mm;height:21mm;display:grid;place-items:center;font-size:2.6mm'>Sin conexión: no se generó el QR</div>") + '</div></div>' +
+      '<div class="abajo"><img src="img/mascota-480.png" alt=""><span class="marca">el huevón</span><span class="pide">Escanea y pide</span></div>';
+    rej.appendChild(t);
+  }
+
+  // Marcas de corte por fuera del cuadro
+  const hoja = document.querySelector(".rejilla");
+  for (let k = 0; k <= 4; k++) {
+    const p = "calc(var(--t) * " + k + ")";
+    [["top:-6mm;height:4mm;width:.2mm;left:" + p],["bottom:-6mm;height:4mm;width:.2mm;left:" + p],
+     ["left:-6mm;width:4mm;height:.2mm;top:" + p],["right:-6mm;width:4mm;height:.2mm;top:" + p]]
+      .forEach(([css]) => { const m = document.createElement("span"); m.className = "marca-corte"; m.style.cssText = css; hoja.appendChild(m); });
+  }
+
+  const modo = document.getElementById("modo");
+  modo.value = localStorage.getItem("tarjetas-modo") || "color";
+  const aplicar = () => { document.body.classList.toggle("ahorro", modo.value === "ahorro"); localStorage.setItem("tarjetas-modo", modo.value); };
+  modo.onchange = aplicar; aplicar();
+</script>
+</body>
+</html>
