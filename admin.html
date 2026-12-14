@@ -85,6 +85,8 @@
   .pedido .notas{margin-top:8px;font-size:14px;font-weight:600;background:#fff3c4;border-radius:12px;padding:8px 10px}
   .contacto{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .contacto a{flex:1;min-width:90px;text-align:center;text-decoration:none;color:var(--tinta);background:var(--crema);border-radius:999px;padding:10px 8px;font-weight:700;font-size:14px}
+  .contacto a.gps{background:var(--menta)}
+  .sin-gps{margin-top:6px;font-size:12px;font-weight:600;opacity:.6}
   .acciones{display:flex;gap:8px;margin-top:12px}
   .acciones button{flex:1;border:0;border-radius:999px;padding:13px 8px;font-weight:800;font-size:15px;cursor:pointer}
   .acciones .entregar{background:var(--tinta);color:#fff;flex:1.6}
@@ -267,10 +269,14 @@
       const l = el("a", "", "Llamar"); l.href = "tel:+" + tel;
       ct.append(w, l);
     }
-    const m = el("a", "", "Mapa"); m.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.direccion + (T.ciudad ? ", " + T.ciudad : ""));
+    // Con GPS abre el punto exacto; sin GPS busca la dirección escrita (puede fallar).
+    const gps = /^https:\/\/maps\.google\.com\/\?q=-?[\d.]+,-?[\d.]+$/.test(p.ubicacion || "");
+    const m = el("a", gps ? "gps" : "", gps ? "📍 Mapa GPS" : "Mapa");
+    m.href = gps ? p.ubicacion : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.direccion + (T.ciudad ? ", " + T.ciudad : ""));
     m.target = "_blank"; m.rel = "noopener";
     ct.appendChild(m);
     c.appendChild(ct);
+    if (!gps) c.appendChild(el("div", "sin-gps", "Sin ubicación GPS: revisa la dirección en el mapa antes de salir."));
 
     const ac = el("div", "acciones");
     if (activo(p)) {
