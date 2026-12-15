@@ -143,7 +143,8 @@
     $("url-txt").textContent = u;
     if (typeof qrcode === "undefined") { $("url-txt").textContent = "No se pudo cargar el generador de QR (revisa tu conexión)."; return; }
     const qr = qrcode(0, "M");
-    qr.addData(u); qr.make();
+    // ?o=cartel le dice a la tienda que la persona llegó escaneando el cartel (para las métricas).
+    qr.addData(/[?&]o=/.test(u) ? u : u + (u.includes("?") ? "&" : "?") + "o=cartel"); qr.make();
     $("qr").src = qr.createDataURL(10, 0);
   }
   input.addEventListener("input", dibujar);

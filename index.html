@@ -353,6 +353,35 @@
 
   const campos = ["f-nombre","f-dir","f-ref","f-tel","f-pago"];
 
+  // ---------- Métricas ----------
+  // Cuenta aperturas, carrito y clics en "Pedir" en la hoja de Google (pestaña Eventos).
+  // Solo un código anónimo al azar por celular: ningún dato personal.
+  const metrica = (() => {
+    const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || ""; sessionStorage.setItem(k, v); } catch(e){ return ""; } };
+    const q = new URLSearchParams(location.search);
+    let origen = q.get("o") === "qr" ? "qr" : q.get("o") === "cartel" ? "cartel" : q.get("ref") ? "referido" : "";
+    if (origen) ss("origen", origen); else origen = ss("origen") || "directo";
+    if (q.get("o")) { q.delete("o"); const r = q.toString(); history.replaceState(null, "", location.pathname + (r ? "?" + r : "") + location.hash); }
+    let vis = "";
+    try { vis = localStorage.getItem("visitante") || ""; } catch(e){}
+    if (!vis) {
+      const az = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      for (let i = 0; i < 12; i++) vis += az[Math.floor(Math.random() * az.length)];
+      try { localStorage.setItem("visitante", vis); } catch(e){}
+    }
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    return tipo => {
+      if (!T.registroURL || local || ss("ev-" + tipo)) return;
+      ss("ev-" + tipo, "1");
+      const body = JSON.stringify({ evento: tipo, origen, visitante: vis });
+      try {
+        if (navigator.sendBeacon && navigator.sendBeacon(T.registroURL, new Blob([body], { type: "text/plain" }))) return;
+      } catch(e){}
+      fetch(T.registroURL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body }).catch(() => {});
+    };
+  })();
+  metrica("apertura");
+
   // ---------- Referidos ----------
   const REF = Object.assign({ activo: false, descuentoInvitado: 0, premioReferidor: 0 }, T.referidos);
   const leer = k => { try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } };
@@ -532,6 +561,7 @@
         const tot = tams.reduce((a, t) => a + carrito[t.key], 0);
         cuenta.textContent = "×" + tot;
         el.classList.toggle("activa", tot > 0);
+        if (d > 0) metrica("carrito");
         if (d > 0) { saltar(); foto.classList.remove("salta"); void foto.offsetWidth; foto.classList.add("salta"); } else decir("¿seguro? ellas lo pusieron con cariño", 2500);
         actualizar(d > 0);
         return true;
@@ -660,6 +690,7 @@
     if (T.minimoHuevos && nHuevos < T.minimoHuevos) return error("El pedido mínimo es " + (T.minimoHuevos === CUBETA ? "1 cubeta o 2 medias" : T.minimoHuevos + " huevos") + ". ¡Agrega otra media!");
     if (!nombre) return error("Escribe tu nombre.", "f-nombre");
     if (!dir) return error("Falta tu dirección para el delivery.", "f-dir");
+    metrica("whatsapp");
 
     const g = {}; campos.forEach(c => g[c] = $(c).value.trim());
     try { localStorage.setItem("cliente", JSON.stringify(g)); } catch(e){}
