@@ -114,6 +114,8 @@
   input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 5px var(--amarillo)}
   textarea{min-height:84px;resize:vertical}
   .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input[type=date]{min-height:52px;-webkit-appearance:none;appearance:none}
+  .dia-txt{margin:6px 2px 0;font-weight:700;font-size:14px;color:var(--morado);min-height:18px}
   .gps{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
   .gps button{display:inline-flex;align-items:center;gap:8px;border:2.5px solid var(--tinta);border-radius:999px;padding:10px 16px;background:#fff;font:inherit;font-weight:800;font-size:15px;color:var(--tinta);cursor:pointer}
   .gps button.ok{background:var(--menta)}
@@ -252,10 +254,15 @@
     <label for="f-tel">Teléfono <small>(opcional)</small></label>
     <input id="f-tel" type="tel" autocomplete="tel" placeholder="Por si nos perdemos">
 
-    <div class="dos">
-      <div><label for="f-hora">¿Cuándo?</label><select id="f-hora"></select></div>
-      <div><label for="f-pago">¿Cómo pagas?</label><select id="f-pago"></select></div>
-    </div>
+    <label for="f-dia">Día de entrega</label>
+    <input id="f-dia" type="date" required>
+    <div class="dia-txt" id="dia-txt" aria-live="polite"></div>
+
+    <label for="f-hora">¿A qué hora?</label>
+    <select id="f-hora"></select>
+
+    <label for="f-pago">¿Cómo pagas?</label>
+    <select id="f-pago"></select>
 
     <label for="f-notas">Notas <small>(opcional)</small></label>
     <textarea id="f-notas" placeholder="Ej. traer cambio, tocar fuerte el timbre…"></textarea>
@@ -349,6 +356,17 @@
   $("mantel").style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(doodle) + '")';
 
   T.horarios.forEach(h => $("f-hora").add(new Option(h, h)));
+  // ---------- Día de entrega ----------
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const masDias = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+  const DIA_MIN = iso(masDias(T.entregaDesde == null ? 1 : T.entregaDesde));
+  const DIA_MAX = iso(masDias(T.entregaHasta || 30));
+  const diaLargo = v => { const [a, m, d] = v.split("-").map(Number); const t = new Date(a, m - 1, d, 12).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const diaValido = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= DIA_MIN && v <= DIA_MAX;
+  $("f-dia").min = DIA_MIN; $("f-dia").max = DIA_MAX; $("f-dia").value = DIA_MIN;
+  const pintarDia = () => { const v = $("f-dia").value; $("dia-txt").textContent = diaValido(v) ? "Te lo llevamos el " + diaLargo(v).toLowerCase() : ""; };
+  $("f-dia").addEventListener("input", pintarDia); $("f-dia").addEventListener("change", pintarDia);
+  pintarDia();
   T.pagos.forEach(p => $("f-pago").add(new Option(p, p)));
 
   const campos = ["f-nombre","f-dir","f-ref","f-tel","f-pago"];
@@ -690,6 +708,9 @@
     if (T.minimoHuevos && nHuevos < T.minimoHuevos) return error("El pedido mínimo es " + (T.minimoHuevos === CUBETA ? "1 cubeta o 2 medias" : T.minimoHuevos + " huevos") + ". ¡Agrega otra media!");
     if (!nombre) return error("Escribe tu nombre.", "f-nombre");
     if (!dir) return error("Falta tu dirección para el delivery.", "f-dir");
+    const dia = $("f-dia").value;
+    if (!diaValido(dia)) return error(dia && dia < DIA_MIN ? "Elige un día desde " + diaLargo(DIA_MIN).toLowerCase() + "." : "Elige el día de entrega en el calendario.", "f-dia");
+    const cuando = diaLargo(dia) + " · " + $("f-hora").value;
     metrica("whatsapp");
 
     const g = {}; campos.forEach(c => g[c] = $(c).value.trim());
@@ -699,7 +720,7 @@
     let ds = descuentos(sub, nHuevos);
     const pedido = {
       clave, nombre, direccion: dir, referencia: g["f-ref"], telefono: g["f-tel"],
-      horario: $("f-hora").value, pago: $("f-pago").value, notas: $("f-notas").value.trim(),
+      horario: cuando, pago: $("f-pago").value, notas: $("f-notas").value.trim(),
       items: its.map(i => ({ id: i.o.key, nombre: i.p.nombre, detalle: i.o.tam + " · " + i.o.huevos + " huevos", cantidad: i.q, precio: i.o.precio, huevos: i.o.huevos })),
       subtotal: sub, delivery: T.costoDelivery, total: sub - ds.bienvenida - ds.creditos + T.costoDelivery,
       codigo: REF.activo ? miCodigo : "", invitadoPor: REF.activo ? invitadoPor : "",
@@ -736,7 +757,7 @@
     if (g["f-ref"]) L.push("*Referencia:* " + g["f-ref"]);
     if (ubicacion) L.push("*Ubicación:* https://maps.google.com/?q=" + ubicacion.lat + "," + ubicacion.lng);
     if (g["f-tel"]) L.push("*Teléfono:* " + g["f-tel"]);
-    L.push("*Horario:* " + $("f-hora").value);
+    L.push("*Entrega:* " + cuando);
     L.push("*Pago:* " + $("f-pago").value);
     const notas = $("f-notas").value.trim();
     if (notas) L.push("*Notas:* " + notas);
