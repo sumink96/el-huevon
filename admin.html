@@ -116,6 +116,14 @@
   .tabla th:first-child,.tabla td:first-child{text-align:left}
   .tabla td{text-align:right;padding:7px 3px;border-top:1px solid var(--crema);white-space:nowrap}
   .nota-m{font-size:12px;font-weight:600;opacity:.6;line-height:1.4}
+  /* ---------- Día de entrega ---------- */
+  .grupo{display:flex;align-items:baseline;gap:8px;margin:18px 4px 10px;font-size:18px;font-weight:800;letter-spacing:-.03em}
+  .grupo:first-child{margin-top:0}
+  .grupo span{font-size:13px;font-weight:700;opacity:.6;letter-spacing:0}
+  .grupo.atrasado{color:#c0392b}
+  .entrega{display:inline-flex;align-items:center;gap:6px;margin-top:8px;border-radius:14px;padding:7px 11px;font-weight:800;font-size:15px;background:var(--crema)}
+  .entrega.hoy{background:var(--amarillo)}
+  .entrega.atrasado{background:#f8d7d3;color:#8e1f13}
   .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:var(--tinta);color:#fff;border-radius:999px;padding:12px 18px;font-weight:700;font-size:15px;transition:transform .25s;z-index:20;max-width:92vw;text-align:center}
   .toast.on{transform:translate(-50%,0)}
 </style>
@@ -152,7 +160,7 @@
   <main>
     <div id="metricas" hidden></div>
     <div class="resumen" id="resumen">
-      <div class="dato"><b id="r-pend">0</b><span>por entregar</span></div>
+      <div class="dato"><b id="r-pend">0</b><span id="r-pend-txt">para hoy</span></div>
       <div class="dato"><b id="r-cub">0</b><span>cubetas por llevar</span></div>
       <div class="dato"><b id="r-hoy">$0</b><span>entregado hoy</span></div>
     </div>
@@ -246,23 +254,75 @@
   function aviso(t){ $("aviso").innerHTML = ""; if (t) { const d = document.createElement("div"); d.className = "aviso"; d.textContent = t; $("aviso").appendChild(d); } }
 
   const activo = p => p.estado === "Pendiente" || p.estado === "Confirmado";
+
+  // ---------- Día de entrega ----------
+  // El pedido trae "Viernes, 18 de diciembre · En la noche (18:00–21:00)". Se lee el día y la franja.
+  // Pedidos viejos ("Lo antes posible") cuentan para el día en que se pidieron.
+  const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  const FRANJAS = ["mañana", "tarde", "noche"];
+  const diaClave = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  function entregaDe(p){
+    if (p._entrega) return p._entrega;
+    const h = String(p.horario || "").toLowerCase();
+    const pedido = new Date(p.fecha); const base = isNaN(pedido) ? new Date() : pedido;
+    let dia = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 12), conFecha = false;
+    const m = h.match(/(\d{1,2}) de ([a-záéíóú]+)/);
+    if (m && MESES.indexOf(m[2]) !== -1) {
+      const mes = MESES.indexOf(m[2]);
+      let anio = base.getFullYear();
+      if (mes < base.getMonth() - 1) anio++; // pedido en diciembre para enero
+      dia = new Date(anio, mes, +m[1], 12); conFecha = true;
+    }
+    const f = FRANJAS.findIndex(x => h.indexOf(x) !== -1 && (!conFecha || h.split("·").slice(1).join("·").indexOf(x) !== -1));
+    const orig = String(p.horario || "");
+    const franja = orig.indexOf("·") !== -1 ? orig.split("·").slice(1).join("·").trim() : orig;
+    return (p._entrega = { dia, clave: diaClave(dia), franja: f === -1 ? 0 : f + 1, franjaTxt: franja, conFecha });
+  }
+  function nombreDia(e){
+    const hoy = new Date(); hoy.setHours(12, 0, 0, 0);
+    const dif = Math.round((e.dia - hoy) / 864e5);
+    const largo = e.dia.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
+    if (dif < 0) return { titulo: "Atrasados", sub: "", clase: "atrasado", corto: "Atrasado · " + largo };
+    if (dif === 0) return { titulo: "Hoy", sub: largo, clase: "hoy", corto: "Hoy" };
+    if (dif === 1) return { titulo: "Mañana", sub: largo, clase: "", corto: "Mañana · " + largo };
+    const t = largo.charAt(0).toUpperCase() + largo.slice(1);
+    return { titulo: t, sub: "", clase: "", corto: t };
+  }
+  const porEntrega = (a, b) => entregaDe(a).clave - entregaDe(b).clave || entregaDe(a).franja - entregaDe(b).franja || Number(a.numero) - Number(b.numero);
   function pintar(){
     const act = pedidos.filter(activo);
     $("n-activos").textContent = act.length;
-    $("r-pend").textContent = act.length;
+    const hoyK = diaClave(new Date());
+    const paraHoy = act.filter(p => entregaDe(p).clave <= hoyK).length;
+    const atras = act.filter(p => entregaDe(p).clave < hoyK).length;
+    $("r-pend").textContent = paraHoy;
+    $("r-pend-txt").textContent = atras ? "para hoy (" + atras + " atrasado" + (atras > 1 ? "s" : "") + ")" : "para hoy";
     const cub = act.reduce((a, p) => a + p.huevos, 0) / (T.huevosCubeta || 30);
     $("r-cub").textContent = Number.isInteger(cub) ? cub : cub.toFixed(1).replace(".", ",");
     const hoy = new Date().toDateString();
     $("r-hoy").textContent = dinero(pedidos.filter(p => p.estado === "Entregado" && new Date(p.fecha).toDateString() === hoy).reduce((a, p) => a + p.total, 0));
 
-    let lista = filtro === "activos" ? act.slice().reverse() : filtro === "todos" ? pedidos : pedidos.filter(p => p.estado === filtro);
+    let lista = filtro === "activos" ? act.slice().sort(porEntrega) : filtro === "todos" ? pedidos : pedidos.filter(p => p.estado === filtro);
     const cont = $("lista"); cont.innerHTML = "";
     if (!lista.length) {
       const v = document.createElement("div"); v.className = "vacio";
       v.textContent = filtro === "activos" ? "No hay pedidos por entregar. ¡Las gallinas descansan!" : "Nada por aquí todavía.";
       cont.appendChild(v); return;
     }
-    lista.forEach(p => cont.appendChild(tarjeta(p)));
+    let grupo = "";
+    lista.forEach(p => {
+      if (filtro === "activos") {
+        const n = nombreDia(entregaDe(p));
+        if (n.titulo !== grupo) {
+          grupo = n.titulo;
+          const g = el("div", "grupo " + n.clase, n.titulo + " ");
+          const cuantos = lista.filter(x => nombreDia(entregaDe(x)).titulo === n.titulo).length;
+          g.appendChild(el("span", "", (n.sub ? n.sub + " · " : "") + cuantos + (cuantos > 1 ? " pedidos" : " pedido")));
+          cont.appendChild(g);
+        }
+      }
+      cont.appendChild(tarjeta(p));
+    });
   }
 
   function el(tag, cls, txt){ const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -271,12 +331,17 @@
     const c = el("article", "pedido"); c.dataset.estado = p.estado;
     const top = el("div", "top");
     top.append(el("span", "num", "N° " + p.numero), el("span", "cuando", cuando(p.fecha)), el("span", "pildora est " + p.estado, p.estado));
-    c.append(top, el("h3", "", p.cliente), el("div", "dir", p.direccion));
+    c.append(top);
+    if (activo(p)) {
+      const e = entregaDe(p), n = nombreDia(e);
+      c.appendChild(el("div", "entrega " + n.clase, "📅 " + n.corto + " · " + (e.franjaTxt || "sin hora")));
+    }
+    c.append(el("h3", "", p.cliente), el("div", "dir", p.direccion));
     if (p.referencia) c.appendChild(el("div", "ref", p.referencia));
     c.appendChild(el("div", "prod", p.productos));
 
     const lin = el("div", "linea");
-    lin.append(el("span", "", p.pago + " · " + p.horario), el("span", "total", dinero(p.total)));
+    lin.append(el("span", "", activo(p) ? p.pago : p.pago + " · " + p.horario), el("span", "total", dinero(p.total)));
     c.appendChild(lin);
 
     const et = el("div", "etiquetas");
