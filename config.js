@@ -21,6 +21,8 @@ window.TIENDA = {
   pedidoMinimo: 0,      // monto mínimo para pedir (0 = sin mínimo)
   minimoHuevos: 30,     // huevos mínimos por pedido (30 = 1 cubeta o 2 medias · 0 = sin mínimo)
   zona: "Delivery gratis en el barrio desde 1 cubeta",
+  // Conjuntos donde entregas: aparecen como sugerencia al escribir (el cliente igual puede escribir otro).
+  conjuntos: [],
   ciudad: "Bogotá, Colombia", // se usa para abrir las direcciones en el mapa (panel admin)
 
   // Franjas de entrega. El cliente elige el día en un calendario y luego la franja.

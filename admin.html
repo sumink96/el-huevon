@@ -363,11 +363,11 @@
     // Con GPS abre el punto exacto; sin GPS busca la dirección escrita (puede fallar).
     const gps = /^https:\/\/maps\.google\.com\/\?q=-?[\d.]+,-?[\d.]+$/.test(p.ubicacion || "");
     const m = el("a", gps ? "gps" : "", gps ? "📍 Mapa GPS" : "Mapa");
-    m.href = gps ? p.ubicacion : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.direccion + (T.ciudad ? ", " + T.ciudad : ""));
+    m.href = gps ? p.ubicacion : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.direccion.split(" · ")[0] + (T.ciudad ? ", " + T.ciudad : ""));
     m.target = "_blank"; m.rel = "noopener";
     ct.appendChild(m);
     c.appendChild(ct);
-    if (!gps) c.appendChild(el("div", "sin-gps", "Sin ubicación GPS: revisa la dirección en el mapa antes de salir."));
+    if (!gps) c.appendChild(el("div", "sin-gps", "El mapa busca el conjunto: revisa que sea el correcto antes de salir."));
 
     const ac = el("div", "acciones");
     if (activo(p)) {

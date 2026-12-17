@@ -116,13 +116,9 @@
   .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   input[type=date]{min-height:52px;-webkit-appearance:none;appearance:none}
   .dia-txt{margin:6px 2px 0;font-weight:700;font-size:14px;color:var(--morado);min-height:18px}
-  .gps{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
-  .gps button{display:inline-flex;align-items:center;gap:8px;border:2.5px solid var(--tinta);border-radius:999px;padding:10px 16px;background:#fff;font:inherit;font-weight:800;font-size:15px;color:var(--tinta);cursor:pointer}
-  .gps button.ok{background:var(--menta)}
-  .gps button:disabled{opacity:.6}
-  .gps .pin{width:16px;height:16px;flex:none}
-  .gps span{font-size:13px;font-weight:600;line-height:1.3;opacity:.75;flex:1;min-width:160px}
-  .gps a{color:inherit;font-weight:700}
+  .tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 2px}
+  .tipo button{border:2.5px solid var(--tinta);border-radius:999px;padding:10px 8px;background:#fff;font:inherit;font-weight:800;font-size:14px;color:var(--tinta);cursor:pointer}
+  .tipo button[aria-checked="true"]{background:var(--tinta);color:#fff}
 
   .resumen{margin-top:26px;background:var(--morado);color:#fff;border-radius:30px;padding:20px}
   .resumen h4{margin:0 0 12px;font-size:24px;font-weight:800;letter-spacing:-.04em;display:flex;align-items:center;gap:8px;text-transform:lowercase}
@@ -241,15 +237,21 @@
     <label for="f-nombre">Tu nombre</label>
     <input id="f-nombre" autocomplete="name" placeholder="¿Cómo te llamamos?" required>
 
-    <label for="f-dir">Dirección</label>
-    <input id="f-dir" autocomplete="street-address" placeholder="Calle, número, depto." required>
-    <div class="gps">
-      <button type="button" id="gps-btn"><svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><b id="gps-txt">Usar mi ubicación</b></button>
-      <span id="gps-ayuda">Tócalo si estás en el lugar de entrega: así llegamos sin perdernos.</span>
+    <label for="f-conjunto">Nombre del conjunto</label>
+    <input id="f-conjunto" list="lista-conjuntos" autocomplete="off" placeholder="Ej. Conjunto Los Pinos" required>
+    <datalist id="lista-conjuntos"></datalist>
+    <input id="f-tipo" type="hidden" value="apto">
+    <div class="tipo" id="tipo" role="radiogroup" aria-label="¿Vives en apartamento o casa?">
+      <button type="button" role="radio" data-tipo="apto">Torre y apartamento</button>
+      <button type="button" role="radio" data-tipo="casa">Interior y casa</button>
+    </div>
+    <div class="dos">
+      <div><label for="f-a" id="l-a">Torre</label><input id="f-a" autocomplete="off" required></div>
+      <div><label for="f-b" id="l-b">Apartamento</label><input id="f-b" inputmode="numeric" autocomplete="off" required></div>
     </div>
 
     <label for="f-ref">Referencia <small>(opcional)</small></label>
-    <input id="f-ref" placeholder="Ej. portón verde, al lado de la bodega">
+    <input id="f-ref" placeholder="Ej. entrar por la portería 2">
 
     <label for="f-tel">Teléfono <small>(opcional)</small></label>
     <input id="f-tel" type="tel" autocomplete="tel" placeholder="Por si nos perdemos">
@@ -369,7 +371,7 @@
   pintarDia();
   T.pagos.forEach(p => $("f-pago").add(new Option(p, p)));
 
-  const campos = ["f-nombre","f-dir","f-ref","f-tel","f-pago"];
+  const campos = ["f-nombre","f-conjunto","f-tipo","f-a","f-b","f-ref","f-tel","f-pago"];
 
   // ---------- Métricas ----------
   // Cuenta aperturas, carrito y clics en "Pedir" en la hoja de Google (pestaña Eventos).
@@ -471,40 +473,25 @@
     campos.forEach(c => { if (g[c]) $(c).value = g[c]; });
   } catch(e){}
 
-  // ---------- Ubicación GPS (opcional) ----------
-  // Se guarda junto con la dirección: si el cliente cambia de dirección, se descarta.
-  let ubicacion = null;
-  try {
-    const u = JSON.parse(localStorage.getItem("ubicacion") || "null");
-    if (u && u.dir && u.dir === $("f-dir").value.trim()) ubicacion = u;
-  } catch(e){}
-  function pintarGps(msg){
-    const b = $("gps-btn");
-    b.classList.toggle("ok", !!ubicacion);
-    $("gps-txt").textContent = ubicacion ? "Ubicación lista" : "Usar mi ubicación";
-    const a = $("gps-ayuda");
-    if (msg) { a.textContent = msg; return; }
-    if (!ubicacion) { a.textContent = "Tócalo si estás en el lugar de entrega: así llegamos sin perdernos."; return; }
-    a.textContent = (ubicacion.acc > 150 ? "Ubicación aproximada (±" + ubicacion.acc + " m). " : "Guardamos el punto exacto. ") ;
-    const q = document.createElement("a"); q.textContent = "Quitar"; q.href = "#";
-    q.onclick = e => { e.preventDefault(); ubicacion = null; try { localStorage.removeItem("ubicacion"); } catch(e2){} pintarGps(); };
-    a.appendChild(q);
+  // ---------- Vivienda: conjunto + torre/apartamento o interior/casa ----------
+  const ubicacion = null; // ya no se pide GPS: la dirección es el conjunto y la unidad
+  (T.conjuntos || []).forEach(c => $("lista-conjuntos").appendChild(new Option(c)));
+  const TIPOS = { apto: ["Torre", "Ej. 3", "Apartamento", "Ej. 502"], casa: ["Interior", "Ej. 2", "Casa", "Ej. 14"] };
+  function ponerTipo(t){
+    if (!TIPOS[t]) t = "apto";
+    $("f-tipo").value = t;
+    [...$("tipo").children].forEach(b => b.setAttribute("aria-checked", String(b.dataset.tipo === t)));
+    const [la, pa, lb, pb] = TIPOS[t];
+    $("l-a").textContent = la; $("f-a").placeholder = pa;
+    $("l-b").textContent = lb; $("f-b").placeholder = pb;
   }
-  $("gps-btn").onclick = () => {
-    if (!navigator.geolocation) return pintarGps("Tu celular no permite compartir la ubicación. No pasa nada: usamos la dirección.");
-    const b = $("gps-btn"); b.disabled = true; $("gps-txt").textContent = "Buscando…";
-    navigator.geolocation.getCurrentPosition(pos => {
-      b.disabled = false;
-      ubicacion = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6), acc: Math.round(pos.coords.accuracy), dir: $("f-dir").value.trim() };
-      pintarGps();
-    }, err => {
-      b.disabled = false; ubicacion = null;
-      pintarGps(err.code === 1
-        ? "No diste permiso. No pasa nada: usamos la dirección escrita."
-        : "No pudimos encontrarte. Intenta de nuevo o sigue con la dirección.");
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-  };
-  pintarGps();
+  $("tipo").onclick = e => { const b = e.target.closest("button"); if (b) ponerTipo(b.dataset.tipo); };
+  ponerTipo($("f-tipo").value);
+  function direccion(){
+    const [la, , lb] = TIPOS[$("f-tipo").value] || TIPOS.apto;
+    const c = $("f-conjunto").value.trim(), a = $("f-a").value.trim(), b = $("f-b").value.trim();
+    return c + " · " + la + " " + a + " · " + (lb === "Apartamento" ? "Apto" : lb) + " " + b;
+  }
 
   // ---------- Mascota ----------
   const frases = ["¡hola, vecino!", "shh… no le digas a nadie que soy un huevo", "¿te gusta mi disfraz de gallina?", "recién puestos esta mañana", "te los llevo sin romper ni uno"];
@@ -701,13 +688,15 @@
     const its = items();
     const sub = its.reduce((a, i) => a + i.sub, 0);
     const nombre = $("f-nombre").value.trim();
-    const dir = $("f-dir").value.trim();
+    const dir = direccion();
     if (!its.length) return;
     if (T.pedidoMinimo && sub < T.pedidoMinimo) return error("El pedido mínimo es " + dinero(T.pedidoMinimo) + ".");
     const nHuevos = its.reduce((a, i) => a + i.q * i.o.huevos, 0);
     if (T.minimoHuevos && nHuevos < T.minimoHuevos) return error("El pedido mínimo es " + (T.minimoHuevos === CUBETA ? "1 cubeta o 2 medias" : T.minimoHuevos + " huevos") + ". ¡Agrega otra media!");
     if (!nombre) return error("Escribe tu nombre.", "f-nombre");
-    if (!dir) return error("Falta tu dirección para el delivery.", "f-dir");
+    if (!$("f-conjunto").value.trim()) return error("Escribe el nombre de tu conjunto.", "f-conjunto");
+    if (!$("f-a").value.trim()) return error("Falta " + ($("f-tipo").value === "casa" ? "el interior." : "la torre."), "f-a");
+    if (!$("f-b").value.trim()) return error("Falta " + ($("f-tipo").value === "casa" ? "el número de casa." : "el apartamento."), "f-b");
     const dia = $("f-dia").value;
     if (!diaValido(dia)) return error(dia && dia < DIA_MIN ? "Elige un día desde " + diaLargo(DIA_MIN).toLowerCase() + "." : "Elige el día de entrega en el calendario.", "f-dia");
     const cuando = diaLargo(dia) + " · " + $("f-hora").value;
