@@ -11,8 +11,12 @@
 <style>
   :root{--naranja:#f47b20;--celeste:#1ea7dd;--morado:#a53fc0;--menta:#7fdc8f;--amarillo:#f9b51b;--tinta:#2a1d1a;--crema:#fff8ef;
     --f:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
-    --n:4;--t:50mm;--z:1}   /* 4×4 de 5 cm (cuadro de 20 cm). Con ?n=3: 3×3 de 6,5 cm */
-  body.n3{--n:3;--t:65mm;--z:1.3}
+    /* 4×4 de 5 cm. Con ?n=3: 3×3 de 6,5 cm. Con ?n=6: 2×3 de 9,9 × 8,7 cm (llenan la hoja carta) */
+    --cols:4;--rows:4;--tw:50mm;--th:50mm;--z:1;--bw:50mm;--pt:12mm}
+  body.n3{--cols:3;--rows:3;--tw:65mm;--th:65mm;--z:1.3}
+  body.n6{--cols:2;--rows:3;--tw:99mm;--th:87mm;--z:1.74;--bw:56.9mm;--pt:9.2mm}
+  body.n6 .tarjeta .foto{width:18.5mm}
+  body.n6 .tarjeta .medio{gap:2.6mm}
   *{box-sizing:border-box}
   body{margin:0;font-family:var(--f);background:#eee6dc;color:var(--tinta)}
 
@@ -24,17 +28,17 @@
   .ayuda button.prim{background:var(--tinta);color:#fff}
 
   /* ---------- Hoja ---------- */
-  .hoja{width:calc(var(--t) * var(--n) + 16mm);margin:0 auto 30px;padding:8mm;background:#fff;position:relative}
-  .rejilla{display:grid;grid-template-columns:repeat(var(--n),var(--t));grid-auto-rows:var(--t);position:relative}
+  .hoja{width:calc(var(--tw) * var(--cols) + 16mm);margin:0 auto 30px;padding:8mm;background:#fff;position:relative}
+  .rejilla{display:grid;grid-template-columns:repeat(var(--cols),var(--tw));grid-auto-rows:var(--th);position:relative}
   /* líneas de corte entre tarjetas */
   .rejilla::after{content:"";position:absolute;inset:0;pointer-events:none;
     background:
-      repeating-linear-gradient(90deg,transparent 0 calc(var(--t) - .15mm),rgba(42,29,26,.35) calc(var(--t) - .15mm) var(--t)),
-      repeating-linear-gradient(0deg,transparent 0 calc(var(--t) - .15mm),rgba(42,29,26,.35) calc(var(--t) - .15mm) var(--t))}
+      repeating-linear-gradient(90deg,transparent 0 calc(var(--tw) - .15mm),rgba(42,29,26,.35) calc(var(--tw) - .15mm) var(--tw)),
+      repeating-linear-gradient(0deg,transparent 0 calc(var(--th) - .15mm),rgba(42,29,26,.35) calc(var(--th) - .15mm) var(--th))}
   /* marcas de corte por fuera */
   .marca-corte{position:absolute;background:var(--tinta)}
 
-  .tarjeta{width:50mm;height:50mm;zoom:var(--z);position:relative;overflow:hidden;background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2.4mm 2.6mm 2.2mm;text-align:center}
+  .tarjeta{width:var(--bw);height:50mm;zoom:var(--z);position:relative;overflow:hidden;background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2.4mm 2.6mm 2.2mm;text-align:center}
   /* Lo primero que se lee: CUBETA DE HUEVOS */
   .tarjeta .titulo{line-height:.82;font-weight:900;letter-spacing:-.045em;text-transform:uppercase}
   .tarjeta .titulo b{display:block;font-size:8.4mm}
@@ -70,8 +74,8 @@
     @page{size:letter;margin:0}
     body{background:#fff}
     .ayuda{display:none}
-    .hoja{margin:0 auto;padding:12mm 0 0;width:auto}
-    .rejilla{width:calc(var(--t) * var(--n));margin:0 auto}
+    .hoja{margin:0 auto;padding:var(--pt) 0 0;width:auto}
+    .rejilla{width:calc(var(--tw) * var(--cols));margin:0 auto}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
@@ -91,6 +95,7 @@
     <select id="tam" aria-label="Tamaño">
       <option value="4">4×4 · 16 tarjetas de 5 cm</option>
       <option value="3">3×3 · 9 tarjetas de 6,5 cm</option>
+      <option value="6">2×3 · 6 tarjetas grandes de 10 × 8,7 cm</option>
     </select>
     <select id="modo" aria-label="Estilo">
       <option value="color">A todo color</option>
@@ -123,14 +128,18 @@
   const colores = [["--naranja",0],["--celeste",1],["--amarillo",0],["--menta",0],["--morado",1]];
   const svg = typeof qrcode === "undefined" ? null : qrSvg(URL_TIENDA);
   const rej = document.getElementById("rejilla");
-  const N = new URLSearchParams(location.search).get("n") === "3" ? 3 : 4;
-  document.body.classList.toggle("n3", N === 3);
-  document.getElementById("cuantas").textContent = N * N;
-  document.getElementById("medida").textContent = N === 3 ? "6,5 × 6,5 cm" : "5 × 5 cm";
-  const tam = document.getElementById("tam"); tam.value = String(N);
-  tam.onchange = () => { location.search = tam.value === "3" ? "?n=3" : ""; };
-  for (let i = 0; i < N * N; i++) {
-    const f = Math.floor(i / N), c = i % N;
+  const pn = new URLSearchParams(location.search).get("n");
+  const MODOS = { "4": [4, 4, "5 × 5 cm"], "3": [3, 3, "6,5 × 6,5 cm"], "6": [2, 3, "9,9 × 8,7 cm"] };
+  const clave = MODOS[pn] ? pn : "4";
+  const [COLS, FILAS, medida] = MODOS[clave];
+  document.body.classList.toggle("n3", clave === "3");
+  document.body.classList.toggle("n6", clave === "6");
+  document.getElementById("cuantas").textContent = COLS * FILAS;
+  document.getElementById("medida").textContent = medida;
+  const tam = document.getElementById("tam"); tam.value = clave;
+  tam.onchange = () => { location.search = tam.value === "4" ? "" : "?n=" + tam.value; };
+  for (let i = 0; i < COLS * FILAS; i++) {
+    const f = Math.floor(i / COLS), c = i % COLS;
     const [color, oscura] = colores[(c + f * 2) % colores.length];
     const t = document.createElement("div");
     t.className = "tarjeta" + (oscura ? " oscura" : "");
@@ -147,11 +156,14 @@
 
   // Marcas de corte por fuera del cuadro
   const hoja = document.querySelector(".rejilla");
-  for (let k = 0; k <= N; k++) {
-    const p = "calc(var(--t) * " + k + ")";
-    [["top:-6mm;height:4mm;width:.2mm;left:" + p],["bottom:-6mm;height:4mm;width:.2mm;left:" + p],
-     ["left:-6mm;width:4mm;height:.2mm;top:" + p],["right:-6mm;width:4mm;height:.2mm;top:" + p]]
-      .forEach(([css]) => { const m = document.createElement("span"); m.className = "marca-corte"; m.style.cssText = css; hoja.appendChild(m); });
+  const marca = css => { const m = document.createElement("span"); m.className = "marca-corte"; m.style.cssText = css; hoja.appendChild(m); };
+  for (let k = 0; k <= COLS; k++) {
+    const p = "calc(var(--tw) * " + k + ")";
+    marca("top:-6mm;height:4mm;width:.2mm;left:" + p); marca("bottom:-6mm;height:4mm;width:.2mm;left:" + p);
+  }
+  for (let k = 0; k <= FILAS; k++) {
+    const p = "calc(var(--th) * " + k + ")";
+    marca("left:-6mm;width:4mm;height:.2mm;top:" + p); marca("right:-6mm;width:4mm;height:.2mm;top:" + p);
   }
 
   const modo = document.getElementById("modo");
