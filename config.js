@@ -25,10 +25,8 @@ window.TIENDA = {
   conjuntos: [],
   ciudad: "Bogotá, Colombia", // se usa para abrir las direcciones en el mapa (panel admin)
 
-  // Franjas de entrega. El cliente elige el día en un calendario y luego la franja.
-  horarios: ["En la mañana (8:00–12:00)", "En la tarde (12:00–18:00)", "En la noche (18:00–21:00)"],
-  entregaDesde: 1,      // primer día que se puede elegir: 0 = hoy, 1 = mañana
-  entregaHasta: 30,     // hasta cuántos días adelante se puede agendar
+  // Opciones de entrega que ve el cliente en "¿Cuándo?".
+  horarios: ["Lo antes posible", "En la mañana (8:00–12:00)", "En la tarde (12:00–18:00)", "En la noche (18:00–21:00)"],
   pagos: ["Efectivo", "Transferencia", "Pago con app (QR)"],
 
   // Programa de referidos: quien llega con el enlace de un vecino recibe un descuento en su

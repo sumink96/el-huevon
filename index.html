@@ -114,8 +114,13 @@
   input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 5px var(--amarillo)}
   textarea{min-height:84px;resize:vertical}
   .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  input[type=date]{min-height:52px;-webkit-appearance:none;appearance:none}
-  .dia-txt{margin:6px 2px 0;font-weight:700;font-size:14px;color:var(--morado);min-height:18px}
+  .gps{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .gps button{display:inline-flex;align-items:center;gap:8px;border:2.5px solid var(--tinta);border-radius:999px;padding:10px 16px;background:#fff;font:inherit;font-weight:800;font-size:15px;color:var(--tinta);cursor:pointer}
+  .gps button.ok{background:var(--menta)}
+  .gps button:disabled{opacity:.6}
+  .gps .pin{position:static;width:16px;height:16px;flex:none;transform:none;border:0;box-shadow:none}
+  .gps span{font-size:13px;font-weight:600;line-height:1.3;opacity:.75;flex:1;min-width:160px}
+  .gps a{color:inherit;font-weight:700}
   .tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 2px}
   .tipo button{border:2.5px solid var(--tinta);border-radius:999px;padding:10px 8px;background:#fff;font:inherit;font-weight:800;font-size:14px;color:var(--tinta);cursor:pointer}
   .tipo button[aria-checked="true"]{background:var(--tinta);color:#fff}
@@ -250,17 +255,18 @@
       <div><label for="f-b" id="l-b">Apartamento</label><input id="f-b" inputmode="numeric" autocomplete="off" required></div>
     </div>
 
+    <div class="gps">
+      <button type="button" id="gps-btn"><svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><b id="gps-txt">Usar mi ubicación</b></button>
+      <span id="gps-ayuda">Tócalo si estás en el lugar de entrega: así llegamos sin perdernos.</span>
+    </div>
+
     <label for="f-ref">Referencia <small>(opcional)</small></label>
     <input id="f-ref" placeholder="Ej. entrar por la portería 2">
 
     <label for="f-tel">Teléfono <small>(opcional)</small></label>
     <input id="f-tel" type="tel" autocomplete="tel" placeholder="Por si nos perdemos">
 
-    <label for="f-dia">Día de entrega</label>
-    <input id="f-dia" type="date" required>
-    <div class="dia-txt" id="dia-txt" aria-live="polite"></div>
-
-    <label for="f-hora">¿A qué hora?</label>
+    <label for="f-hora">¿Cuándo?</label>
     <select id="f-hora"></select>
 
     <label for="f-pago">¿Cómo pagas?</label>
@@ -358,17 +364,6 @@
   $("mantel").style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(doodle) + '")';
 
   T.horarios.forEach(h => $("f-hora").add(new Option(h, h)));
-  // ---------- Día de entrega ----------
-  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const masDias = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
-  const DIA_MIN = iso(masDias(T.entregaDesde == null ? 1 : T.entregaDesde));
-  const DIA_MAX = iso(masDias(T.entregaHasta || 30));
-  const diaLargo = v => { const [a, m, d] = v.split("-").map(Number); const t = new Date(a, m - 1, d, 12).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" }); return t.charAt(0).toUpperCase() + t.slice(1); };
-  const diaValido = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= DIA_MIN && v <= DIA_MAX;
-  $("f-dia").min = DIA_MIN; $("f-dia").max = DIA_MAX; $("f-dia").value = DIA_MIN;
-  const pintarDia = () => { const v = $("f-dia").value; $("dia-txt").textContent = diaValido(v) ? "Te lo llevamos el " + diaLargo(v).toLowerCase() : ""; };
-  $("f-dia").addEventListener("input", pintarDia); $("f-dia").addEventListener("change", pintarDia);
-  pintarDia();
   T.pagos.forEach(p => $("f-pago").add(new Option(p, p)));
 
   const campos = ["f-nombre","f-conjunto","f-tipo","f-a","f-b","f-ref","f-tel","f-pago"];
@@ -474,7 +469,6 @@
   } catch(e){}
 
   // ---------- Vivienda: conjunto + torre/apartamento o interior/casa ----------
-  const ubicacion = null; // ya no se pide GPS: la dirección es el conjunto y la unidad
   (T.conjuntos || []).forEach(c => $("lista-conjuntos").appendChild(new Option(c)));
   const TIPOS = { apto: ["Torre", "Ej. 3", "Apartamento", "Ej. 502"], casa: ["Interior", "Ej. 2", "Casa", "Ej. 14"] };
   function ponerTipo(t){
@@ -492,6 +486,41 @@
     const c = $("f-conjunto").value.trim(), a = $("f-a").value.trim(), b = $("f-b").value.trim();
     return c + " · " + la + " " + a + " · " + (lb === "Apartamento" ? "Apto" : lb) + " " + b;
   }
+
+  // ---------- Ubicación GPS (opcional) ----------
+  // Se guarda junto con la dirección: si el cliente cambia de dirección, se descarta.
+  let ubicacion = null;
+  try {
+    const u = JSON.parse(localStorage.getItem("ubicacion") || "null");
+    if (u && u.dir && u.dir === direccion()) ubicacion = u;
+  } catch(e){}
+  function pintarGps(msg){
+    const b = $("gps-btn");
+    b.classList.toggle("ok", !!ubicacion);
+    $("gps-txt").textContent = ubicacion ? "Ubicación lista" : "Usar mi ubicación";
+    const a = $("gps-ayuda");
+    if (msg) { a.textContent = msg; return; }
+    if (!ubicacion) { a.textContent = "Tócalo si estás en el lugar de entrega: así llegamos sin perdernos."; return; }
+    a.textContent = (ubicacion.acc > 150 ? "Ubicación aproximada (±" + ubicacion.acc + " m). " : "Guardamos el punto exacto. ") ;
+    const q = document.createElement("a"); q.textContent = "Quitar"; q.href = "#";
+    q.onclick = e => { e.preventDefault(); ubicacion = null; try { localStorage.removeItem("ubicacion"); } catch(e2){} pintarGps(); };
+    a.appendChild(q);
+  }
+  $("gps-btn").onclick = () => {
+    if (!navigator.geolocation) return pintarGps("Tu celular no permite compartir la ubicación. No pasa nada: usamos la dirección.");
+    const b = $("gps-btn"); b.disabled = true; $("gps-txt").textContent = "Buscando…";
+    navigator.geolocation.getCurrentPosition(pos => {
+      b.disabled = false;
+      ubicacion = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6), acc: Math.round(pos.coords.accuracy), dir: direccion() };
+      pintarGps();
+    }, err => {
+      b.disabled = false; ubicacion = null;
+      pintarGps(err.code === 1
+        ? "No diste permiso. No pasa nada: usamos la dirección escrita."
+        : "No pudimos encontrarte. Intenta de nuevo o sigue con la dirección.");
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  };
+  pintarGps();
 
   // ---------- Mascota ----------
   const frases = ["¡hola, vecino!", "shh… no le digas a nadie que soy un huevo", "¿te gusta mi disfraz de gallina?", "recién puestos esta mañana", "te los llevo sin romper ni uno"];
@@ -697,9 +726,7 @@
     if (!$("f-conjunto").value.trim()) return error("Escribe el nombre de tu conjunto.", "f-conjunto");
     if (!$("f-a").value.trim()) return error("Falta " + ($("f-tipo").value === "casa" ? "el interior." : "la torre."), "f-a");
     if (!$("f-b").value.trim()) return error("Falta " + ($("f-tipo").value === "casa" ? "el número de casa." : "el apartamento."), "f-b");
-    const dia = $("f-dia").value;
-    if (!diaValido(dia)) return error(dia && dia < DIA_MIN ? "Elige un día desde " + diaLargo(DIA_MIN).toLowerCase() + "." : "Elige el día de entrega en el calendario.", "f-dia");
-    const cuando = diaLargo(dia) + " · " + $("f-hora").value;
+    const cuando = $("f-hora").value;
     metrica("whatsapp");
 
     const g = {}; campos.forEach(c => g[c] = $(c).value.trim());
